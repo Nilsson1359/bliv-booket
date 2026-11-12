@@ -487,11 +487,11 @@ async function handleLead(request, env, ctx) {
   return json({ ok: true });
 }
 
-// ─── POST /api/inquiry  forespørgsel uden mødebooking (12/11 2026: /bryllup) ───
+// ─── POST /api/inquiry  forespørgsel uden mødebooking (12/11 2026: /bryllup + /firmafest) ───
 // Samme felter som "Oscartjoensson - Website Form" (GHL-formular ewqv1LWCcJiuWxV790Ch på oscartjoensson.dk), så kontakten
 // lander i Oscars GHL præcis som fra hjemmesiden. Formularen kører Turnstile, så vi kan ikke indsende den server-side;
 // i stedet upsert'er vi kontakten med de samme custom fields. Svarene ligger allerede i D1 (gemt via /api/lead).
-const INQUIRY_PAGES = { bryllup: true };
+const INQUIRY_PAGES = { bryllup: true, firmafest: true };   // firmafest fra 12/11 2026
 const MAX_INQUIRIES_PER_IP_DAY = 3;
 const OJ_FORM = {
   arrangement: 'wsM0DzdX0ApDMvBb4EEB', dato: 'F9B3kbZpOZMVnCGnGQcD', andet: 'DDKec4GEpuFCcOMeaBcB', kilde: 'ndbCjhG3HVH9h1fKP9M3',

@@ -171,6 +171,7 @@ P['firmafest'] = dict(
  gallery=[('duo', 'Live-sæt'), ('gigblue', 'På scenen'), ('acoustic', 'Velkomst'), ('warm', 'Middag'), ('studio', 'Guitar og sang')],
  form=dict(
    title='Fortæl om jeres firmafest',
+   inquiry=True,   # 12/11 2026 (Oskar): firmafest også forespørgselsformular i stedet for mødebooking (som bryllup)
    steps=[
      dict(id='dato', type='date', q='Hvornår er festen?', help='Vælg datoen, eller sig til hvis den ikke ligger fast endnu.', alt='Datoen ligger ikke fast endnu'),
      dict(id='sted', type='text', q='Hvor skal festen holdes?', help='By, lokale eller adresse.', ph='Fx Comwell Kolding eller vores kantine i Aarhus', ac='off'),
