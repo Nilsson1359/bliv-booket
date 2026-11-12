@@ -692,7 +692,17 @@ async function ghlBook(env, lead, startMs, endMs, fbm) {
   let ans = {}; try { ans = JSON.parse(lead.answers_json || '{}'); } catch { }
   const note = [`Fra fuldtbooketmusiker.dk/${lead.page} (${LEAD_PAGES[lead.page]})`, ...(ver ? [`Split-test: tekstversion ${ver}`] : []), ...Object.entries(ans).filter(([, v]) => v).map(([k, v]) => `${k}: ${v}`)].join('\n');
   await ghl(env, 'POST', `/contacts/${contactId}/notes`, '2021-07-28', { body: note }).catch(e => console.log('ghl note fejl', e.message));
+  await oscarOpportunity(env, lead, contactId, ver).catch(e => console.log('ghl opportunity fejl', e.message));
   return { contactId, apptId, meet };
+}
+// Oscars gig-bookinger (/firmafest + /bryllup) -> lead-kort i pipelinen "Oscartjoensson Leads", trin "Nyt Lead" (12/11 2026)
+const OSCAR_PIPE = { pipeline: 'CWegnh31qYWITUNQhzJp', stageNew: '9d3a20a7-6617-43d5-b63a-fd5120dedda8' };
+async function oscarOpportunity(env, lead, contactId, ver = '') {
+  return ghl(env, 'POST', '/opportunities/upsert', '2021-07-28', {
+    pipelineId: OSCAR_PIPE.pipeline, pipelineStageId: OSCAR_PIPE.stageNew, locationId: env.GHL_LOCATION_ID, contactId, status: 'open',
+    name: `${LEAD_PAGES[lead.page] || lead.page}: ${lead.name || lead.email || lead.phone || 'Booking'}`,
+    source: 'fuldtbooketmusiker.dk/' + lead.page + (ver ? ' ' + ver : ''),
+  });
 }
 async function handleBook(request, env, ctx) {
   if (!env.DB) return json({ error: 'no db' }, 503);
