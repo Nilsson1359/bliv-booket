@@ -563,6 +563,7 @@ async function ojInquiryToGhl(env, lead, ans, src) {
   const note = [`Forespørgsel fra ${lead.page}.oscartjoensson.dk (formular på siden, ingen mødebooking)`, ...(existed ? [`Kontakten fandtes i forvejen, så felterne er IKKE ændret. Oplyst i formularen: ${lead.name} · ${lead.email} · ${lead.phone}`] : []), ...(ver ? [`Split-test: tekstversion ${ver}`] : []),
     ...Object.entries(L).filter(([k]) => ans[k]).map(([k, l]) => `${l}: ${ans[k]}`)].join('\n');
   await ghl(env, 'POST', `/contacts/${contactId}/notes`, '2021-07-28', { body: note }).catch(e => console.log('inquiry note', e.message));
+  await oscarOpportunity(env, lead, contactId, ver).catch(e => console.log('inquiry opportunity', e.message));   // lead-kort i "Oscartjoensson Leads" -> Nyt Lead
 }
 
 // ─── ledige tider ───
