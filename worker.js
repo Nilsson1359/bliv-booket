@@ -408,6 +408,8 @@ const addDays = (ymd, n) => { const [y, m, d] = ymd.split('-').map(Number); retu
 
 // ─── Telegram ───
 const tgEsc = s => String(s ?? '').replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+// testleads (email zz-test…@example.com) går hele vejen til GHL, men sender aldrig noget til Telegram (13/11 2026)
+const isTestLead = r => /^zz-test[^@]*@example\.com$/i.test(String((r && r.email) || '').trim());
 async function tgSend(env, text) {
   if (!env.TG_BOT_TOKEN || !env.TG_CHAT_ID) return;
   await fetch(`https://api.telegram.org/bot${env.TG_BOT_TOKEN}/sendMessage`, {
@@ -480,7 +482,7 @@ async function handleLead(request, env, ctx) {
   ctx.waitUntil((async () => {
     // ansøgningen: oplysningerne efter bookingen (Instagram, hjemmeside, besætning) skrives på GHL-kontakten
     if (isApp(b.page) && b.extra === true && row.ghl_contact_id) await fbmContactExtra(env, row);
-    if (!tgOn(env, b.page)) return;
+    if (!tgOn(env, b.page) || isTestLead(row)) return;
     if (hasContact(row) && await claimFlag(env, lid, 'contact')) await tgSend(env, leadText('📝 Delvist lead', row));
     if (row.done && await claimFlag(env, lid, 'done')) await tgSend(env, leadText(INQUIRY_PAGES[b.page] ? '💌 Ny forespørgsel' : '✅ Formular udfyldt', row));
   })().catch(e => console.log('lead efterarbejde', String(e && e.message || e))));
@@ -516,7 +518,7 @@ async function handleInquiry(request, env, ctx) {
   // Tjek og 'ghl'-flag sættes i ÉN sætning (atomisk i D1), så parallelle kald ikke kan smutte forbi loftet.
   const ip = request.headers.get('CF-Connecting-IP') || '';
   if (!ip || ip !== lead.ip) {   // fx mobil der skiftede fra wifi til 4G: kunden får tak, men GHL-oprettelsen sker manuelt
-    if (await claimFlag(env, lid, 'ipskift')) ctx.waitUntil(tgSend(env, '⚠️ Forespørgslen er IKKE lagt i GHL (afsenderen skiftede IP-adresse undervejs). Opret kontakten manuelt.\n\n' + leadText('💌 Ny forespørgsel', lead)).catch(() => {}));
+    if (!isTestLead(lead) && await claimFlag(env, lid, 'ipskift')) ctx.waitUntil(tgSend(env, '⚠️ Forespørgslen er IKKE lagt i GHL (afsenderen skiftede IP-adresse undervejs). Opret kontakten manuelt.\n\n' + leadText('💌 Ny forespørgsel', lead)).catch(() => {}));
     return json({ ok: true });
   }
   const r = await env.DB.prepare(`UPDATE leads SET notified_flags = notified_flags || 'ghl,' WHERE id = ?1 AND instr(notified_flags, 'ghl,') = 0
@@ -528,7 +530,7 @@ async function handleInquiry(request, env, ctx) {
   }
   ctx.waitUntil(ojInquiryToGhl(env, lead, ans, src).catch(async e => {
     console.log('inquiry ghl', e.message);
-    await tgSend(env, `⚠️ Forespørgslen kom ikke ind i GHL: ${tgEsc(e.message)}\nOpret kontakten manuelt.\n\n` + leadText('💌 Ny forespørgsel', lead)).catch(() => {});
+    if (!isTestLead(lead)) await tgSend(env, `⚠️ Forespørgslen kom ikke ind i GHL: ${tgEsc(e.message)}\nOpret kontakten manuelt.\n\n` + leadText('💌 Ny forespørgsel', lead)).catch(() => {});
   }));
   return json({ ok: true });
 }
