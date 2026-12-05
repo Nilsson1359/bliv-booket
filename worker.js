@@ -1822,6 +1822,11 @@ export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     const p = url.pathname;
+    // www -> uden www (5/12): samme side på to adresser uden canonical gav dobbelt indhold i søgemaskinerne og to sæt cookies/målinger.
+    // Kun GET/HEAD: en POST til /api/ på www må ikke blive til en GET ved en viderestilling.
+    if (url.hostname === 'www.fuldtbooketmusiker.dk' && (request.method === 'GET' || request.method === 'HEAD')) return Response.redirect('https://fuldtbooketmusiker.dk' + p + url.search, 301);
+    // browseren spørger selv efter /favicon.ico (siderne har intet ikon-link): tomt svar frem for 404
+    if (p === '/favicon.ico') return new Response(null, { status: 204, headers: { 'Cache-Control': 'public, max-age=86400' } });
     const gig = OSCAR_HOSTS[url.hostname];
     if (gig) { const r = await oscarHost(request, env, url, gig); if (r) return r; }
     // gamle adresser (annoncer/links) -> Oscars eget domæne; kunder skal ikke lande på fuldtbooketmusiker.dk. Forhåndsvisninger under /ev/ bliver.
