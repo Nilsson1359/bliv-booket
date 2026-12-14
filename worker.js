@@ -103,6 +103,9 @@ async function handleTrack(request, env) {
   if (gig && (!b.path || b.path === '/')) b.path = '/' + gig;
   else if (gig && (b.path === SPLIT_PATH || b.path === SPLIT_PATH + '/')) { const v = splitVer(request); b.path = '/' + gig + (v ? '/' + v : SPLIT_PATH); }   // split: tælles på versionen
   else if (gig && /^\/v[0-9]\/?$/.test(b.path)) b.path = '/' + gig + '/direkte-' + b.path.replace(/\//g, '');   // /v2 åbnet direkte (deling/preview) tæller ikke med i testen
+  // forsidens split (14/12): stien forbliver "/" (funnel og heatmap som før), varianten fra cookien gemmes i label på sidevisningen
+  if (!gig && /^\/(5jobs|180)\/$/.test(b.path || '')) b.path = b.path.slice(0, -1);
+  if (!gig && b.type === 'pageview' && b.path === '/') b.label = lpVer(request);
   await env.DB.prepare(`INSERT INTO events (ts,type,vid,sid,pv,path,ref,ref_host,utm_source,utm_medium,utm_campaign,utm_content,
       ip,country,region,city,postal,lat,lon,ua,device,browser,os,vw,vh,dw,dh,x,y,sec,secy,label,depth,dur)
       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`)
@@ -158,7 +161,7 @@ const all = async (db, sql, ...p) => (await db.prepare(sql).bind(...p).all()).re
 const one = async (db, sql, ...p) => (await db.prepare(sql).bind(...p).first()) || {};
 
 // Hvad tæller som hvad på fuldtbooketmusiker.dk (engelsk version under /international/ tæller med i samme funnel; skelnes via path)
-const isFront = p => p === '/' || p === '/international/' || p === '/performance';   // /performance: forsiden med performance-modellen (23/11)
+const isFront = p => p === '/' || p === '/international/' || p === '/performance' || p === '/5jobs' || p === '/180';   // /5jobs og /180: tilbudssiderne (14/12)   // /performance: forsiden med performance-modellen (23/11)
 const isTak = p => p === '/tak' || p === '/international/thanks';
 const CONF = {
   ctaType: 'booking_open', callsMails: false, sections: false,
@@ -434,7 +437,7 @@ function leadText(title, l) {
   let src = {}; try { src = JSON.parse(l.src_json || '{}'); } catch { }
   const s = [src.utm_source, src.utm_campaign, src.utm_content].filter(Boolean).join(' / ') || src.ref_host;
   if (s) lines.push('🔗 ' + tgEsc(s));
-  if (SPLIT.includes(src.ver)) lines.push('🧪 Split-test: ' + src.ver);
+  if (SPLIT.includes(src.ver) || LP_VERS.includes(src.ver)) lines.push('🧪 Split-test: ' + src.ver);
   if (l.score) lines.push('🏷 Info-score: ' + l.score + ' (styrer ikke noget)');
   if (l.city || l.country) lines.push('📍 ' + tgEsc([l.city, l.country].filter(Boolean).join(', ')));
   lines.push('https://fuldtbooketmusiker.dk/admin');
@@ -902,7 +905,18 @@ const fbmPerf = l => {
   try { return isP(JSON.parse(l.src_json || '{}').landing); } catch { return false; }
 };
 const PERF_NOTE = ' Kom fra /performance: har set tilbuddet "du betaler kun for de gigs, der kommer igennem os".';
-const fbmTags = l => ['fbm-ansoegning', ...(fbmEn(l) ? ['fbm-international', 'sprog-engelsk'] : []), ...(fbmPerf(l) ? ['fbm-performance'] : [])];
+// /5jobs og /180 + forsidens split (14/12 2026): varianten, ansøgningen blev startet på (src.ver fra window.FBM_VER). Sælgeren skal vide,
+// hvilket tilbud ansøgeren har set. Tag fbm-<ver> (fbm-lp-a, fbm-lp-5jobs, fbm-lp-5jobs-direkte, fbm-lp-180).
+const fbmVer = l => { try { const v = JSON.parse(l.src_json || '{}').ver; return LP_VERS.includes(v) ? v : ''; } catch { return ''; } };
+const J5_OFFER = 'De næste 5 spillejobs til mindst 10.000 kr. stykket inden for 90 dage, ellers er det gratis';
+const VER_NOTE = {
+  'lp-a': ' Split-test på forsiden (lp-a): har set den nuværende forside.',
+  'lp-5jobs': ` Split-test på forsiden (lp-5jobs): har set tilbuddet "${J5_OFFER}".`,
+  'lp-5jobs-direkte': ` Kom fra /5jobs (lp-5jobs-direkte): har set tilbuddet "${J5_OFFER}".`,
+  'lp-180': ' Kom fra /180 (lp-180): har set tilbuddet "Lev af din spillejobsforretning inden for 180 dage".',
+};
+const fbmNote = l => (fbmPerf(l) ? PERF_NOTE : '') + (VER_NOTE[fbmVer(l)] || '');
+const fbmTags = l => ['fbm-ansoegning', ...(fbmEn(l) ? ['fbm-international', 'sprog-engelsk'] : []), ...(fbmPerf(l) ? ['fbm-performance'] : []), ...(fbmVer(l) ? ['fbm-' + fbmVer(l)] : [])];
 const MAX_GHL_CONTACTS_PER_IP_DAY = 5;
 
 // Kontakt bekræftet i formen (felterne udfyldt og forladt, eller tid valgt): Telegram + GHL-kontakt med det samme
@@ -941,7 +955,7 @@ async function fbmCreateContact(env, l) {
   const ours = !contactId;
   if (!ours) {
     await ghl(env, 'POST', `/contacts/${contactId}/tags`, '2021-07-28', { tags: fbmTags(l) }).catch(e => console.log('fbm tags', e.message));
-    await ghl(env, 'POST', `/contacts/${contactId}/notes`, '2021-07-28', { body: [`Startede en ansøgning på fuldtbooketmusiker.dk${en ? '/international' : ''}.${fbmPerf(l) ? PERF_NOTE : ''}`,
+    await ghl(env, 'POST', `/contacts/${contactId}/notes`, '2021-07-28', { body: [`Startede en ansøgning på fuldtbooketmusiker.dk${en ? '/international' : ''}.${fbmNote(l)}`,
       `Kontakten fandtes i forvejen, så navn/telefon/felter er IKKE ændret. Oplyst i formen: ${l.name.trim()} · ${email} · ${l.phone}`].join('\n') }).catch(e => console.log('fbm note', e.message));
   } else {
     const contact = { locationId: L, name: l.name.trim(), firstName: parts[0], lastName: parts.slice(1).join(' ') || undefined, email, phone: phone || undefined,
@@ -953,7 +967,7 @@ async function fbmCreateContact(env, l) {
       .catch(e => { console.log('fbm kontakt m. felter', e.message); delete contact.customFields; return ghl(env, 'POST', '/contacts/', '2021-07-28', contact); });
     contactId = c.contact && c.contact.id;
     if (!contactId) throw new Error('GHL gav intet contact.id');
-    await ghl(env, 'POST', `/contacts/${contactId}/notes`, '2021-07-28', { body: `Startede en ansøgning på fuldtbooketmusiker.dk${en ? '/international' : ''} (kontaktinfo udfyldt, ikke booket endnu).${fbmPerf(l) ? PERF_NOTE : ''}` }).catch(e => console.log('fbm note', e.message));
+    await ghl(env, 'POST', `/contacts/${contactId}/notes`, '2021-07-28', { body: `Startede en ansøgning på fuldtbooketmusiker.dk${en ? '/international' : ''} (kontaktinfo udfyldt, ikke booket endnu).${fbmNote(l)}` }).catch(e => console.log('fbm note', e.message));
   }
   // Ingen opportunity på kontakt-trinnet (Oskars ordre 14/11: GHL skal opføre sig som før). Den oprettes/flyttes først ved
   // bookingen, direkte til "Møde Booket", så evt. workflows på pipeline-stadier ser præcis det samme som før.
@@ -993,7 +1007,7 @@ async function fbmGhlBook(env, lead, startMs, endMs, fbm) {
   // note, pipeline og Meet-link efter svaret til kunden
   const after = async () => {
     let src = {}; try { src = JSON.parse(lead.src_json || '{}'); } catch { }
-    const note = [`Strategisamtale booket fra fuldtbooketmusiker.dk${en ? '/international (ENGELSK, land: ' + (lead.country || '?') + ')' : ''}: ${fbmWhen(startMs)}.${fbmPerf(lead) ? PERF_NOTE : ''}`,
+    const note = [`Strategisamtale booket fra fuldtbooketmusiker.dk${en ? '/international (ENGELSK, land: ' + (lead.country || '?') + ')' : ''}: ${fbmWhen(startMs)}.${fbmNote(lead)}`,
       'Spørgsmålene kommer efter bookingen ("sidste trin"). Svarene lægges på kontakten, når de er udfyldt (eller efter 15 min med det, der er svaret).',
       ...(!ours ? ['', 'Kontakten fandtes i forvejen, så navn/telefon/felter er ikke ændret.'] : []),
       ...([src.utm_source, src.utm_campaign, src.utm_content].some(Boolean) ? ['', 'Kilde: ' + [src.utm_source, src.utm_campaign, src.utm_content].filter(Boolean).join(' / ')] : [])].join('\n');
@@ -1139,7 +1153,7 @@ async function fbmWidgetClaim(env, lead, ev, trk, c, unsure, later) {
     await ghl(env, 'POST', `/contacts/${cid}/tags`, '2021-07-28', { tags: [...fbmTags(l), 'fbm-kvalificeret', 'fbm-booket', 'fbm-ghl-kalender'] }).catch(e => console.log('fbm tags', e.message));
     await fbmOpp(env, l, cid, F.stageQ);
     let src = {}; try { src = JSON.parse(l.src_json || '{}'); } catch { }
-    const note = [`Discovery Call booket i GHL-kalenderen på fuldtbooketmusiker.dk: ${fbmWhen(ev.start)}.`,
+    const note = [`Discovery Call booket i GHL-kalenderen på fuldtbooketmusiker.dk: ${fbmWhen(ev.start)}.${fbmNote(l)}`,
       'Spørgsmålene kommer efter bookingen ("sidste trin"). Svarene lægges på kontakten, når de er udfyldt (eller efter 15 min med det, der er svaret).',
       ...(unsure ? ['', 'OBS: kunne ikke kobles sikkert til besøget på siden (valgt på tidspunktet). Tjek, at svarene passer til kontakten.'] : []),
       ...(!isOurs ? ['', 'Kontakten fandtes i forvejen, så felterne er ikke ændret herfra.'] : []),
@@ -1472,8 +1486,12 @@ async function leadsJSON(env, url) {
       SUM(booked_start IS NOT NULL) AS booked FROM leads WHERE created_ts >= ? GROUP BY page`, from);
   // split-test: besøgende pr. version (unikke vid) + leads efter den version, formularen blev startet på
   const splitPaths = Object.values(OSCAR_HOSTS).flatMap(g => SPLIT.map(v => `/${g}/${v}`));
-  const splitVisits = await all(env.DB, `SELECT path, COUNT(DISTINCT vid) AS visitors FROM events WHERE type='pageview' AND ts >= ?
-      AND path IN (${splitPaths.map(() => '?').join(',')}) GROUP BY path`, from, ...splitPaths);
+  // én gennemsøgning til begge split-tests: Oscars /book (sti pr. version) og forsidens (sti "/" + variant i label, /5jobs, /180)
+  const lpDirect = Object.keys(LP_DIRECT), lpSplit = Object.keys(LP_SPLIT);
+  const splitVisits = await all(env.DB, `SELECT CASE WHEN path = '/' THEN label ELSE path END AS path, COUNT(DISTINCT vid) AS visitors FROM events
+      WHERE type='pageview' AND ts >= ?
+      AND (path IN (${[...splitPaths, ...lpDirect].map(() => '?').join(',')}) OR (path = '/' AND label IN (${lpSplit.map(() => '?').join(',')})))
+      GROUP BY 1`, from, ...splitPaths, ...lpDirect, ...lpSplit);
   const splitLeads = await all(env.DB, `SELECT page, json_extract(src_json, '$.ver') AS ver, COUNT(*) AS started, SUM(instr(notified_flags, 'contact,') > 0) AS contact,
       SUM(done) AS done, SUM(booked_start IS NOT NULL) AS booked FROM leads WHERE created_ts >= ? AND json_extract(src_json, '$.ver') IS NOT NULL GROUP BY page, ver`, from);
   const split = Object.values(OSCAR_HOSTS).map(g => ({ page: g, vers: SPLIT.map(v => {
@@ -1481,6 +1499,13 @@ async function leadsJSON(env, url) {
     return { ver: v, visitors: (splitVisits.find(x => x.path === `/${g}/${v}`) || {}).visitors || 0,
       started: l.started || 0, contact: l.contact || 0, done: l.done || 0, booked: l.booked || 0 };
   }) }));
+  // forsidens split (14/12): lp-a mod lp-5jobs; de direkte sider /5jobs og /180 vises under, uden for testen
+  const lpRow = (ver, visitKey, inTest) => {
+    const l = splitLeads.find(x => x.page === 'ansoegning' && x.ver === ver) || {};
+    return { ver, inTest, visitors: (splitVisits.find(x => x.path === visitKey) || {}).visitors || 0,
+      started: l.started || 0, contact: l.contact || 0, done: l.done || 0, booked: l.booked || 0 };
+  };
+  const lpSplitRes = { on: LP_SPLIT_ON, vers: [...lpSplit.map(v => lpRow(v, v, true)), ...lpDirect.map(p => lpRow(LP_DIRECT[p], p, false))] };
   // ansøgningsformen (14/11 2026: kontakt -> booket -> spørgsmål): hvor mange nåede hvert trin, info-score for de færdige
   const appRows = await all(env.DB, `SELECT answers_json, name, email, phone, booked_start, score, notified_flags FROM leads WHERE page IN ${APP_PAGES_SQL} AND created_ts >= ?`, from);
   const app = { started: appRows.length, contact: 0, booked: 0, final: 0, a: 0, b: 0, c: 0, extra: 0, ...Object.fromEntries(FBM_Q.map(q => [q, 0])) };
@@ -1493,7 +1518,7 @@ async function leadsJSON(env, url) {
     if (r.booked_start) { app.booked++; if (r.score === 'A') app.a++; else if (r.score === 'B') app.b++; else if (r.score === 'C') app.c++; }
   }
   return {
-    funnel, split, ansoegning: { ...app, flow: 'kontakt-foerst', live: fbmLive(env) },
+    funnel, split, lpSplit: lpSplitRes, ansoegning: { ...app, flow: 'kontakt-foerst', live: fbmLive(env) },
     rows: rows.map(r => {
       let answers = {}, src = {}; try { answers = JSON.parse(r.answers_json || '{}'); } catch { } try { src = JSON.parse(r.src_json || '{}'); } catch { }
       const { answers_json, src_json, ...rest } = r;
@@ -1732,6 +1757,35 @@ const OSCAR_HOSTS = { 'bryllup.oscartjoensson.dk': 'bryllup', 'firmafest.oscartj
 const SPLIT = ['v2', 'v4'];   // versionerne i split-testen (samme på begge sider)
 const SPLIT_PATH = '/book';    // adressen der splitter, fx bryllup.oscartjoensson.dk/book
 const splitVer = request => { const m = (request.headers.get('Cookie') || '').match(/(?:^|;\s*)oj_ab=(v[0-9])/); return m && SPLIT.includes(m[1]) ? m[1] : ''; };
+// split-test på fuldtbooketmusiker.dk "/" (Charlie 14/12 2026): den nuværende forside (lp-a) mod /5jobs-tilbuddet (lp-5jobs), 50/50.
+// Holdt adskilt fra Oscars /book-split (egen cookie fbm_ab, egne versioner). Samme regler: SAMME adresse, ingen viderestilling, ingen
+// særbehandling af bots eller Metas crawler (ellers er det cloaking); tilfældig variant + cookie i 90 dage. Slå fra: LP_SPLIT_ON = false
+// (så viser "/" kun den nuværende forside igen). /5jobs og /180 kan altid åbnes direkte og tælles som deres egne sider.
+const LP_SPLIT_ON = true;
+const LP_SPLIT = { 'lp-a': '/', 'lp-5jobs': '/5jobs' };              // variant -> fil i _site (index.html / 5jobs.html)
+const LP_DIRECT = { '/5jobs': 'lp-5jobs-direkte', '/180': 'lp-180' };    // direkte besøg: egen version, uden for split-testen
+const LP_VERS = [...Object.keys(LP_SPLIT), ...Object.values(LP_DIRECT)];
+const lpVer = request => { const v = cookieOf(request, 'fbm_ab'); return LP_SPLIT[v] ? v : ''; };
+// HTML-svar med window.FBM_VER i head (fbm-form.js sender den med som src.ver på ansøgningen)
+const withVer = (r, v, h) => new HTMLRewriter().on('head', { element: e => e.prepend(`<script>window.FBM_VER='${v}'</script>`, { html: true }) })
+  .transform(new Response(r.body, { status: r.status, headers: h }));
+async function lpServe(request, env, url, p) {
+  const direct = LP_DIRECT[p.replace(/\/$/, '')];
+  if (direct) {
+    const r = await env.ASSETS.fetch(new Request(url.origin + p.replace(/\/$/, ''), { method: request.method, headers: request.headers }));
+    if (r.status !== 200 && r.status !== 304) return r;
+    const h = new Headers(r.headers); h.set('Cache-Control', 'public, max-age=60');
+    return withVer(r, direct, h);
+  }
+  if (p !== '/' || !LP_SPLIT_ON) return null;
+  const had = lpVer(request), v = had || Object.keys(LP_SPLIT)[crypto.getRandomValues(new Uint8Array(1))[0] & 1];
+  const r = await env.ASSETS.fetch(new Request(url.origin + LP_SPLIT[v], { method: request.method, headers: request.headers }));
+  if (r.status !== 200 && r.status !== 304) return r;
+  const h = new Headers(r.headers);
+  h.set('Cache-Control', 'private, no-store'); h.set('Vary', 'Cookie');   // aldrig delt cache: hver besøgende sin variant
+  if (!had) h.append('Set-Cookie', `fbm_ab=${v}; Path=/; Max-Age=${90 * 86400}; Secure; SameSite=Lax`);
+  return withVer(r, v, h);
+}
 const OSCAR_PASS = /^\/(api\/(lead|inquiry|slots|book|booking|ics|t)$|media\/|ev\.js$|track\.js$|privatliv$|favicon)/;
 async function oscarHost(request, env, url, gig) {
   const p = url.pathname;
@@ -1914,6 +1968,8 @@ export default {
     }
     // Video: Safari/iPhone kræver byte-range (206) for at afspille mp4; assets-bindingen svarer altid 200 med hele filen
     if (/\.(mp4|m4v|mov)$/i.test(p) && (request.method === 'GET' || request.method === 'HEAD')) return await serveVideo(request, env);
+    // forsiden (50/50 nuværende mod /5jobs) og de direkte tilbudssider /5jobs og /180
+    if (!gig && (request.method === 'GET' || request.method === 'HEAD')) { const r = await lpServe(request, env, url, p); if (r) return r; }
     return env.ASSETS.fetch(request);
   },
 };

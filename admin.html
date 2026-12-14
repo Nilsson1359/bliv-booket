@@ -158,6 +158,11 @@ table{width:100%;border-collapse:collapse;font-size:.85rem}th{font-family:var(--
   </div>
 
   <div class="row">
+    <div class="card"><h2>Split-test forside: nuværende mod 5jobs</h2><div class="lfun" id="lpSplit"></div>
+      <p class="muted" style="margin:12px 0 0;font-size:.8rem"><span class="mono">fuldtbooketmusiker.dk/</span> viser selv den nuværende forside (lp-a) eller /5jobs-tilbuddet (lp-5jobs) 50/50 på samme adresse (ingen viderestilling), og samme person ser den samme igen (cookie i 90 dage). Direkte besøg på /5jobs og /180 vises nedtonet og tæller ikke med i testen. "Besøgende" = unikke personer. Leads tælles på den variant, formularen blev startet på. Vent med at kåre en vinder til der er nogle bookinger på hver.</p></div>
+  </div>
+
+  <div class="row">
     <div class="card"><h2>Split-test: v2 mod v4</h2><div class="lfun" id="split"></div>
       <p class="muted" style="margin:12px 0 0;font-size:.8rem">Links til annoncer: <span class="mono">bryllup.oscartjoensson.dk/book</span> og <span class="mono">firmafest.oscartjoensson.dk/book</span>. Samme adresse for alle (ingen viderestilling); siden viser selv v2 eller v4 tilfældigt, og samme person ser den samme igen. Besøg direkte på /v2 og /v4 tæller ikke med. "Besøgende" = unikke personer på versionen. Leads tælles på den version, formularen blev startet på. Vent med at kåre en vinder til der er nogle bookinger på hver.</p></div>
   </div>
@@ -293,6 +298,13 @@ async function loadLeads(){
     return `<div><h3>${PAGE_NAME[g.page]||g.page}</h3><table class="ltab"><thead><tr><th>Version</th><th>Besøgende</th><th>Startet</th><th>Kontakt</th><th>Booket</th><th>Booket pr. besøg</th></tr></thead><tbody>${g.vers.map(v=>{
       const r=v.visitors?v.booked/v.visitors:0, lead=best>0&&r===best&&g.vers.filter(x=>(x.visitors?x.booked/x.visitors:0)===best).length===1;
       return `<tr><td data-l="Version"><a href="https://${g.page}.oscartjoensson.dk/${v.ver}?nt=1" target="_blank" rel="noopener">${v.ver}</a>${lead?' <span class="pill g">fører</span>':''}</td><td data-l="Besøgende">${fmt(v.visitors)}</td><td data-l="Startet">${fmt(v.started)}</td><td data-l="Kontakt">${fmt(v.contact)}</td><td data-l="Booket"><b>${fmt(v.booked)}</b></td><td data-l="Pr. besøg" class="mono">${v.visitors?pct(v.booked,v.visitors):'–'}</td></tr>`;}).join('')}</tbody></table></div>`;}).join('');
+  const LP_NAME={'lp-a':'Nuværende forside','lp-5jobs':'5jobs på forsiden','lp-5jobs-direkte':'/5jobs direkte','lp-180':'/180 direkte'};
+  const LP_LINK={'lp-a':'/','lp-5jobs':'/5jobs','lp-5jobs-direkte':'/5jobs','lp-180':'/180'};
+  const L=d.lpSplit, lpEl=document.getElementById('lpSplit');
+  if(lpEl&&L){const T=L.vers.filter(v=>v.inTest), best=Math.max(...T.map(v=>v.visitors?v.booked/v.visitors:0));
+    lpEl.innerHTML=`${L.on?'':'<p><span class="pill y">Slået fra: forsiden viser kun den nuværende side</span></p>'}<table class="ltab"><thead><tr><th>Variant</th><th>Besøgende</th><th>Startet</th><th>Kontakt</th><th>Booket</th><th>Booket pr. besøg</th></tr></thead><tbody>${L.vers.map(v=>{
+      const r=v.visitors?v.booked/v.visitors:0, lead=v.inTest&&best>0&&r===best&&T.filter(x=>(x.visitors?x.booked/x.visitors:0)===best).length===1;
+      return `<tr${v.inTest?'':' class="muted"'}><td data-l="Variant"><a href="${LP_LINK[v.ver]}?nt=1" target="_blank" rel="noopener">${LP_NAME[v.ver]||v.ver}</a> <span class="mono">${v.ver}</span>${lead?' <span class="pill g">fører</span>':''}</td><td data-l="Besøgende">${fmt(v.visitors)}</td><td data-l="Startet">${fmt(v.started)}</td><td data-l="Kontakt">${fmt(v.contact)}</td><td data-l="Booket"><b>${fmt(v.booked)}</b></td><td data-l="Pr. besøg" class="mono">${pct(v.booked,v.visitors)}</td></tr>`;}).join('')}</tbody></table>`;}
   if(!d.rows||!d.rows.length){el.innerHTML='<div class="empty">Ingen leads i perioden</div>';return;}
   const tf=ts=>new Date(ts).toLocaleString('da-DK',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
   el.innerHTML='<table class="ltab"><thead><tr><th>Tid</th><th>Side</th><th>Navn</th><th>Telefon</th><th>Mail</th><th>Svar</th><th>Status</th><th>Kilde</th></tr></thead><tbody>'+d.rows.map(r=>{
