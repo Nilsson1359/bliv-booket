@@ -1761,7 +1761,7 @@ const splitVer = request => { const m = (request.headers.get('Cookie') || '').ma
 // Holdt adskilt fra Oscars /book-split (egen cookie fbm_ab, egne versioner). Samme regler: SAMME adresse, ingen viderestilling, ingen
 // særbehandling af bots eller Metas crawler (ellers er det cloaking); tilfældig variant + cookie i 90 dage. Slå fra: LP_SPLIT_ON = false
 // (så viser "/" kun den nuværende forside igen). /5jobs og /180 kan altid åbnes direkte og tælles som deres egne sider.
-const LP_SPLIT_ON = true;
+const LP_SPLIT_ON = false;   // slået fra 14/12 (Oskar: forsiden skal ikke køre 50/50)
 const LP_SPLIT = { 'lp-a': '/', 'lp-5jobs': '/5jobs' };              // variant -> fil i _site (index.html / 5jobs.html)
 const LP_DIRECT = { '/5jobs': 'lp-5jobs-direkte', '/180': 'lp-180' };    // direkte besøg: egen version, uden for split-testen
 const LP_VERS = [...Object.keys(LP_SPLIT), ...Object.values(LP_DIRECT)];
