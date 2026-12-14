@@ -66,6 +66,9 @@
     src = { ref_host: rh, utm_source: q.get('utm_source') || (q.get('fbclid') ? 'facebook' : q.get('gclid') ? 'google' : ''), utm_medium: q.get('utm_medium') || '', utm_campaign: q.get('utm_campaign') || '', utm_content: q.get('utm_content') || '', fbclid: (q.get('fbclid') || '').slice(0, 150), landing: location.pathname };
     ls('fbm_src', JSON.stringify(src));
   }
+  // varianten, siden blev vist som (14/12 2026: forsidens split lp-a/lp-5jobs, /5jobs, /180). Sættes af Workeren i head og følger
+  // ansøgningen som src.ver (GHL-tag/note, admin). Gemmes ikke i fbm_src, så den altid er den side, formularen startes på.
+  if (window.FBM_VER) src.ver = String(window.FBM_VER).slice(0, 40);
 
 
   // ── state ──
