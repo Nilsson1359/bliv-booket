@@ -880,7 +880,7 @@ h1{font-weight:600;font-size:clamp(2.4rem,4.4vw,4rem);line-height:1.02}h1 em{fon
       <details><summary>Skal jeg forberede noget?<i></i></summary><div class="a">Kun de fem punkter ovenfor. Har du tal på dine gigs og priser, er det en fordel, men ikke et krav.</div></details>
       <details><summary>Hvad koster det?<i></i></summary><div class="a">Investeringen afhænger af, hvad vi skal bygge for dig, og gennemgås åbent på samtalen. Til sammenligning koster det vores kunder i gennemsnit 1.000 kr i annoncer at få et gig i hus, og et gig ligger i gennemsnit på 30.000 kr.</div></details>
       <details><summary>Skal jeg selv lære annoncering eller lave hjemmeside?<i></i></summary><div class="a">Nej. Det er hele pointen. Vi bygger og styrer systemet. Du skal fortsat være ekspert i din musik.</div></details>
-      <details><summary>Hvor lang tid tager det, før jeg ser bookinger?<i></i></summary><div class="a">Forløbet er 90 dage. De første uger går med at finde de rigtige jobs og producere videoer, derefter kører annoncerne, og henvendelserne begynder at komme ind.</div></details>
+      <details><summary>Hvor lang tid tager det, før jeg ser bookinger?<i></i></summary><div class="a"><span id="tk-forlob">Forløbet er 90 dage.</span> De første uger går med at finde de rigtige jobs og producere videoer, derefter kører annoncerne, og henvendelserne begynder at komme ind.</div></details>
       <details><summary>Hvad hvis jeg ikke kan nå samtalen?<i></i></summary><div class="a">Brug ombook-linket i din bekræftelsesmail, så finder vi en ny tid. Udebliver du uden at give besked, går pladsen til en anden musiker.</div></details>
       <details><summary>Hvor foregår samtalen?<i></i></summary><div class="a">Online. Link til mødet står i din bekræftelsesmail og i kalender-invitationen. Brug gerne en computer, det gør det lettere at vise dig ting undervejs.</div></details>
     </div>
@@ -941,7 +941,7 @@ Booker gerne Oscar igen :-)</p><div class="who"><div class="av">M</div><div clas
     <p class="mono" style="color:rgba(244,239,231,.55)">Alle anmeldelser kan ses på <a href="https://dk.trustpilot.com/review/oscartjoensson.dk" target="_blank" rel="noopener" style="color:inherit">Trustpilot</a></p>
   </div>
 </section>
-<footer><div class="wrap"><span>© 2026 Bliv Booket™</span><span>Fuldt booket musiker på 90 dage</span><div class="legal"><a href="/privacy">Privacy Policy</a><a href="/terms">Terms of Service</a></div></div></footer>
+<footer><div class="wrap"><span>© 2026 Bliv Booket™</span><span id="tk-foot">Fuldt booket musiker på 90 dage</span><div class="legal"><a href="/privacy">Privacy Policy</a><a href="/terms">Terms of Service</a></div></div></footer>
 <script>document.querySelectorAll(".dg").forEach(d=>d.classList.add("dark"));</script>
 <script>
 (function(){
@@ -992,5 +992,11 @@ Booker gerne Oscar igen :-)</p><div class="who"><div class="av">M</div><div clas
 <!-- Konvertering: sendes IKKE herfra længere (22/11 2026). Bookingen sendes til Meta (Schedule + Lead) og GTM fra formen
      (fbm-form.js fireConv) og fra serveren (CAPI) med samme event_id'er. Den gamle Lead herfra (tilfældigt id) kunne give en
      falsk Lead, hvis nogen åbnede tak-siden direkte eller i en ny fane. -->
+<script>
+// tilbudssiderne (14/12): /180 og /5jobs sender ?v= med, så tak-siden siger det samme løfte som siden, man kom fra
+(function () { var v = new URLSearchParams(location.search).get('v') || '', f = document.getElementById('tk-forlob'), ft = document.getElementById('tk-foot');
+  if (v === 'lp-180') { if (f) f.textContent = 'Forløbet er 180 dage.'; if (ft) ft.textContent = 'Lev af din spillejobsforretning inden for 180 dage'; }
+  else if (v.indexOf('lp-5jobs') === 0) { if (ft) ft.textContent = '5 spillejobs til mindst 10.000 kr. på 90 dage'; } })();
+</script>
 </body>
 </html>

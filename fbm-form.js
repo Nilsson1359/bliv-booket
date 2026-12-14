@@ -529,7 +529,8 @@
     prog(NP, t('Ansøgning komplet', 'Application complete'));
     if (LIVE && M) {
       try { sessionStorage.setItem('bk_conv', '1'); } catch (e) { }
-      var qs = '?first_name=' + encodeURIComponent((S.name || '').trim().split(/\s+/)[0] || '') + (S.booked.start ? '&start=' + encodeURIComponent(S.booked.start) : '');
+      var qs = '?first_name=' + encodeURIComponent((S.name || '').trim().split(/\s+/)[0] || '') + (S.booked.start ? '&start=' + encodeURIComponent(S.booked.start) : '') + (window.FBM_VER ? '&v=' + encodeURIComponent(window.FBM_VER) : '');   // tilbudssiden (/5jobs, /180): tak-siden viser samme tilbud
+
       setTimeout(function () { location.assign(BASE + t('tak', 'thanks') + qs); }, 250);
       return;
     }
