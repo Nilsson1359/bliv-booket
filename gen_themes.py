@@ -82,16 +82,16 @@ themes={
  'dark-green':dict(name='Mørk & grøn · Syne',
   fonts='family=Syne:wght@500;600;700;800&family=Manrope:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600',
   vars=''':root{--bg:#0E1411;--warm:#111A15;--amber:#101915;--sand:#1F2E27;--card:#162019;--stage:#070B09;--stage2:#0C1310;--ink:#EEF3EF;--ink2:#B4C1B9;--ink3:#7E8C84;--line:rgba(238,243,239,.1);--line2:rgba(238,243,239,.22);--accent:#3DD68C;--accent2:#8CEFC0;--accentD:#1E7A4E;--accentT:#8CEFC0;--ph:#22302A;--ph2:#1B2721;--ph3:#2B3B33}
-:root{--display:"Syne",ui-sans-serif,system-ui,sans-serif}
-h1,h2,h3,.big,.card h3,.fsteps li,.ov-p,.kpi b,.hero-meta b,.btn,.logo{font-family:"Syne",ui-sans-serif,system-ui,sans-serif;letter-spacing:-.01em}
+:root{--display:"Syne",Sfb,"Helvetica Neue",Helvetica,Arial,Roboto,"Noto Sans",sans-serif}
+h1,h2,h3,.big,.card h3,.fsteps li,.ov-p,.kpi b,.hero-meta b,.btn,.logo{font-family:"Syne",Sfb,"Helvetica Neue",Helvetica,Arial,Roboto,"Noto Sans",sans-serif;letter-spacing:-.01em}
 h1{font-weight:800;font-size:clamp(1.6rem,2.7vw,2.4rem);line-height:1.1}h2{font-weight:700;font-size:clamp(1.4rem,2.4vw,2.1rem)}
 .story .letter .q em,.story .letter .hook-a,.card .close em{color:var(--accentT)!important}
 .ov-s .ov-l,.card .num,.card .two-lists .h4,.pc .h4,.kpct,.dg-f .ac,.fsteps li span,.tcard .twho span{color:var(--accentT)}'''),
  'black-gold':dict(name='Sort & guld · Archivo',
   fonts='family=Archivo:wdth,wght@100,500..900&family=Manrope:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600',
   vars=''':root{--bg:#0D0C0A;--warm:#12100E;--amber:#110F0C;--sand:#262119;--card:#181511;--stage:#050504;--stage2:#0C0B09;--ink:#F3EEE4;--ink2:#BDB4A6;--ink3:#84796A;--line:rgba(243,238,228,.1);--line2:rgba(243,238,228,.22);--accent:#D9A94A;--accent2:#F0CC7C;--accentD:#8A6420;--accentT:#F0CC7C;--ph:#2C2720;--ph2:#231F19;--ph3:#363028}
-:root{--display:"Archivo",ui-sans-serif,system-ui,sans-serif}
-h1,h2,h3,.big,.card h3,.fsteps li,.ov-p,.kpi b,.hero-meta b,.btn,.logo{font-family:"Archivo",ui-sans-serif,system-ui,sans-serif;font-variation-settings:"wdth" 100;letter-spacing:-.02em}
+:root{--display:"Archivo",Sfb,"Helvetica Neue",Helvetica,Arial,Roboto,"Noto Sans",sans-serif}
+h1,h2,h3,.big,.card h3,.fsteps li,.ov-p,.kpi b,.hero-meta b,.btn,.logo{font-family:"Archivo",Sfb,"Helvetica Neue",Helvetica,Arial,Roboto,"Noto Sans",sans-serif;font-variation-settings:"wdth" 100;letter-spacing:-.02em}
 h1{font-weight:800}h2{font-weight:750}
 .story .letter .q em,.story .letter .hook-a,.card .close em{color:var(--accentT)!important}
 .ov-s .ov-l,.card .num,.card .two-lists .h4,.pc .h4,.kpct,.dg-f .ac,.fsteps li span,.tcard .twho span{color:var(--accentT)}'''),
@@ -101,7 +101,7 @@ h1{font-weight:800}h2{font-weight:750}
 :root{--display:"Fraunces",Georgia,serif}
 h1,h2,h3,.big,.card h3,.ov-p,.kpi b,.hero-meta b,.logo,.story .shout{font-family:"Fraunces",Georgia,serif;font-variation-settings:"opsz" 144,"SOFT" 30;letter-spacing:-.015em}
 h1{font-weight:500;font-size:clamp(2rem,3.6vw,3.2rem);line-height:1.05}h1 em{font-style:italic;font-weight:400}h2{font-weight:500;font-size:clamp(1.7rem,3vw,2.6rem)}h3{font-weight:500}.card h3{font-weight:500}.big{font-weight:500}.ov-p{font-weight:500}
-.btn,.fsteps li{font-family:"Manrope",sans-serif;font-weight:700}
+.btn,.fsteps li{font-family:"Manrope",Sfb,"Helvetica Neue",Helvetica,Arial,Roboto,"Noto Sans",sans-serif;font-weight:700}
 .story .shout{text-transform:none;font-weight:600;font-style:italic;letter-spacing:-.01em}
 .story .letter .q em,.story .letter .hook-a,.card .close em{color:var(--accentT)!important}
 .ov-s .ov-l,.card .num,.card .two-lists .h4,.pc .h4,.kpct,.dg-f .ac,.fsteps li span,.tcard .twho span{color:var(--accentT)}'''),
@@ -111,8 +111,8 @@ h1{font-weight:500;font-size:clamp(2rem,3.6vw,3.2rem);line-height:1.05}h1 em{fon
 :root{--display:"Cormorant Garamond",Georgia,serif}
 h1,h2,h3,.card h3,.ov-p,.hero-meta b,.logo,.story .shout,.bigserif,.story .letter .q,.hope .bigserif{font-family:"Cormorant Garamond",Georgia,serif;letter-spacing:-.005em}
 h1{font-weight:600;font-size:clamp(2.4rem,4.4vw,4rem);line-height:1.02}h1 em{font-style:italic;font-weight:500}h2{font-weight:600;font-size:clamp(2rem,3.4vw,3rem);line-height:1.05}h3,.card h3{font-weight:600;font-size:clamp(1.6rem,2.4vw,2.2rem)}.ov-p{font-size:1.35rem;font-weight:600}
-.big{font-family:"Manrope",sans-serif;font-weight:700;letter-spacing:-.02em}.kpi b{font-family:"Manrope",sans-serif;font-weight:800;letter-spacing:-.03em}
-.btn,.fsteps li{font-family:"Manrope",sans-serif;font-weight:700}
+.big{font-family:"Manrope",Sfb,"Helvetica Neue",Helvetica,Arial,Roboto,"Noto Sans",sans-serif;font-weight:700;letter-spacing:-.02em}.kpi b{font-family:"Manrope",Sfb,"Helvetica Neue",Helvetica,Arial,Roboto,"Noto Sans",sans-serif;font-weight:800;letter-spacing:-.03em}
+.btn,.fsteps li{font-family:"Manrope",Sfb,"Helvetica Neue",Helvetica,Arial,Roboto,"Noto Sans",sans-serif;font-weight:700}
 .story .shout{text-transform:uppercase;font-weight:700;letter-spacing:.02em}
 .btn,.btn.light,.btn.lg{background:var(--ink);color:var(--bg)}.btn::before{background:var(--accent2)}.btn:hover{color:var(--bg)}
 .tagpill::before,.hero-tag .pill::before{background:var(--accent2)}
@@ -125,8 +125,8 @@ h1{font-weight:600;font-size:clamp(2.4rem,4.4vw,4rem);line-height:1.02}h1 em{fon
 :root{--display:"Playfair Display",Georgia,serif}
 h1,h2,h3,.card h3,.ov-p,.hero-meta b,.logo,.story .shout{font-family:"Playfair Display",Georgia,serif;letter-spacing:-.01em}
 h1{font-weight:600;font-size:clamp(2rem,3.5vw,3.1rem);line-height:1.08}h1 em{font-style:italic;font-weight:500}h2{font-weight:600;font-size:clamp(1.65rem,2.9vw,2.5rem);line-height:1.1}h3,.card h3{font-weight:600}.ov-p{font-weight:600;font-size:1.2rem}
-.big,.kpi b{font-family:"Manrope",sans-serif;font-weight:700;letter-spacing:-.02em}
-.btn,.fsteps li{font-family:"Manrope",sans-serif;font-weight:700}
+.big,.kpi b{font-family:"Manrope",Sfb,"Helvetica Neue",Helvetica,Arial,Roboto,"Noto Sans",sans-serif;font-weight:700;letter-spacing:-.02em}
+.btn,.fsteps li{font-family:"Manrope",Sfb,"Helvetica Neue",Helvetica,Arial,Roboto,"Noto Sans",sans-serif;font-weight:700}
 .story .shout{text-transform:none;font-style:italic;font-weight:600}
 .story .letter .q em,.story .letter .hook-a,.card .close em{color:var(--accentT)!important}
 .ov-s .ov-l,.card .num,.card .two-lists .h4,.pc .h4,.kpct,.dg-f .ac,.fsteps li span,.tcard .twho span{color:var(--accentT)}'''),
@@ -136,15 +136,15 @@ h1{font-weight:600;font-size:clamp(2rem,3.5vw,3.1rem);line-height:1.08}h1 em{fon
 :root{--display:"Fraunces",Georgia,serif}
 h1,h2,h3,.big,.card h3,.ov-p,.kpi b,.hero-meta b,.logo,.story .shout{font-family:"Fraunces",Georgia,serif;font-variation-settings:"opsz" 144,"SOFT" 30;letter-spacing:-.015em}
 h1{font-weight:500;font-size:clamp(2rem,3.6vw,3.2rem);line-height:1.05}h1 em{font-style:italic;font-weight:400}h2{font-weight:500;font-size:clamp(1.7rem,3vw,2.6rem)}h3,.card h3{font-weight:500}.big,.ov-p{font-weight:500}
-.btn,.fsteps li{font-family:"Manrope",sans-serif;font-weight:700}
+.btn,.fsteps li{font-family:"Manrope",Sfb,"Helvetica Neue",Helvetica,Arial,Roboto,"Noto Sans",sans-serif;font-weight:700}
 .story .shout{text-transform:none;font-weight:600;font-style:italic;letter-spacing:-.01em}
 .story .letter .q em,.story .letter .hook-a,.card .close em{color:var(--accentT)!important}
 .ov-s .ov-l,.card .num,.card .two-lists .h4,.pc .h4,.kpct,.dg-f .ac,.fsteps li span,.tcard .twho span{color:var(--accentT)}'''),
  'onyx-emerald':dict(name='Onyx & smaragd · Archivo',
   fonts='family=Archivo:wdth,wght@100,500..900&family=Manrope:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600',
   vars=''':root{--bg:#0A0C0B;--warm:#0E1210;--amber:#0D100F;--sand:#1C2622;--card:#121816;--stage:#050606;--stage2:#0A0C0B;--ink:#F0F3F1;--ink2:#B5BFBA;--ink3:#7B8681;--line:rgba(240,243,241,.1);--line2:rgba(240,243,241,.22);--accent:#2ECC8A;--accent2:#7FE7B9;--accentD:#177A50;--accentT:#7FE7B9;--ph:#1C2622;--ph2:#161E1B;--ph3:#243029}
-:root{--display:"Archivo",ui-sans-serif,system-ui,sans-serif}
-h1,h2,h3,.big,.card h3,.fsteps li,.ov-p,.kpi b,.hero-meta b,.btn,.logo{font-family:"Archivo",ui-sans-serif,system-ui,sans-serif;font-variation-settings:"wdth" 100;letter-spacing:-.02em}
+:root{--display:"Archivo",Sfb,"Helvetica Neue",Helvetica,Arial,Roboto,"Noto Sans",sans-serif}
+h1,h2,h3,.big,.card h3,.fsteps li,.ov-p,.kpi b,.hero-meta b,.btn,.logo{font-family:"Archivo",Sfb,"Helvetica Neue",Helvetica,Arial,Roboto,"Noto Sans",sans-serif;font-variation-settings:"wdth" 100;letter-spacing:-.02em}
 h1{font-weight:800}h2{font-weight:750}
 .story .letter .q em,.story .letter .hook-a,.card .close em{color:var(--accentT)!important}
 .ov-s .ov-l,.card .num,.card .two-lists .h4,.pc .h4,.kpct,.dg-f .ac,.fsteps li span,.tcard .twho span{color:var(--accentT)}'''),
@@ -154,8 +154,8 @@ h1{font-weight:800}h2{font-weight:750}
 :root{--display:"Cormorant Garamond",Georgia,serif}
 h1,h2,h3,.card h3,.ov-p,.hero-meta b,.logo,.story .shout,.bigserif,.story .letter .q,.hope .bigserif{font-family:"Cormorant Garamond",Georgia,serif;letter-spacing:-.005em}
 h1{font-weight:600;font-size:clamp(2.4rem,4.4vw,4rem);line-height:1.02}h1 em{font-style:italic;font-weight:500}h2{font-weight:600;font-size:clamp(2rem,3.4vw,3rem);line-height:1.05}h3,.card h3{font-weight:600;font-size:clamp(1.6rem,2.4vw,2.2rem)}.ov-p{font-size:1.35rem;font-weight:600}
-.big{font-family:"Manrope",sans-serif;font-weight:700;letter-spacing:-.02em}.kpi b{font-family:"Manrope",sans-serif;font-weight:800;letter-spacing:-.03em}
-.btn,.fsteps li{font-family:"Manrope",sans-serif;font-weight:700}
+.big{font-family:"Manrope",Sfb,"Helvetica Neue",Helvetica,Arial,Roboto,"Noto Sans",sans-serif;font-weight:700;letter-spacing:-.02em}.kpi b{font-family:"Manrope",Sfb,"Helvetica Neue",Helvetica,Arial,Roboto,"Noto Sans",sans-serif;font-weight:800;letter-spacing:-.03em}
+.btn,.fsteps li{font-family:"Manrope",Sfb,"Helvetica Neue",Helvetica,Arial,Roboto,"Noto Sans",sans-serif;font-weight:700}
 .story .shout{text-transform:uppercase;font-weight:700;letter-spacing:.02em}
 .story .letter .q em,.story .letter .hook-a,.card .close em{color:var(--accentT)!important}
 .ov-s .ov-l,.card .num,.card .two-lists .h4,.pc .h4,.kpct,.dg-f .ac,.fsteps li span,.tcard .twho span{color:var(--accentT)}'''),
@@ -165,8 +165,8 @@ h1{font-weight:600;font-size:clamp(2.4rem,4.4vw,4rem);line-height:1.02}h1 em{fon
 :root{--display:"Cormorant Garamond",Georgia,serif}
 h1,h2,h3,.card h3,.ov-p,.hero-meta b,.logo,.story .shout,.bigserif,.story .letter .q,.hope .bigserif{font-family:"Cormorant Garamond",Georgia,serif;letter-spacing:-.005em}
 h1{font-weight:600;font-size:clamp(2.4rem,4.4vw,4rem);line-height:1.02}h1 em{font-style:italic;font-weight:500}h2{font-weight:600;font-size:clamp(2rem,3.4vw,3rem);line-height:1.05}h3,.card h3{font-weight:600;font-size:clamp(1.6rem,2.4vw,2.2rem)}.ov-p{font-size:1.35rem;font-weight:600}
-.big{font-family:"Manrope",sans-serif;font-weight:700;letter-spacing:-.02em}.kpi b{font-family:"Manrope",sans-serif;font-weight:800;letter-spacing:-.03em}
-.btn,.fsteps li{font-family:"Manrope",sans-serif;font-weight:700}
+.big{font-family:"Manrope",Sfb,"Helvetica Neue",Helvetica,Arial,Roboto,"Noto Sans",sans-serif;font-weight:700;letter-spacing:-.02em}.kpi b{font-family:"Manrope",Sfb,"Helvetica Neue",Helvetica,Arial,Roboto,"Noto Sans",sans-serif;font-weight:800;letter-spacing:-.03em}
+.btn,.fsteps li{font-family:"Manrope",Sfb,"Helvetica Neue",Helvetica,Arial,Roboto,"Noto Sans",sans-serif;font-weight:700}
 .story .shout{text-transform:uppercase;font-weight:700;letter-spacing:.02em}
 .btn,.btn.light,.btn.lg{background:var(--ink);color:var(--bg)}.btn::before{background:var(--accent)}.btn:hover{color:var(--bg)}
 .vsl-fb .play{background:var(--ink);color:var(--bg)}.ty-check{background:var(--ink);color:var(--bg)}
@@ -179,7 +179,7 @@ h1{font-weight:600;font-size:clamp(2.4rem,4.4vw,4rem);line-height:1.02}h1 em{fon
 :root{--display:"Fraunces",Georgia,serif}
 h1,h2,h3,.big,.card h3,.ov-p,.kpi b,.hero-meta b,.logo,.story .shout{font-family:"Fraunces",Georgia,serif;font-variation-settings:"opsz" 144,"SOFT" 30;letter-spacing:-.015em}
 h1{font-weight:500;font-size:clamp(2rem,3.6vw,3.2rem);line-height:1.05}h1 em{font-style:italic;font-weight:400}h2{font-weight:500;font-size:clamp(1.7rem,3vw,2.6rem)}h3,.card h3{font-weight:500}.big,.ov-p{font-weight:500}
-.btn,.fsteps li{font-family:"Manrope",sans-serif;font-weight:700}
+.btn,.fsteps li{font-family:"Manrope",Sfb,"Helvetica Neue",Helvetica,Arial,Roboto,"Noto Sans",sans-serif;font-weight:700}
 .story .shout{text-transform:none;font-weight:600;font-style:italic;letter-spacing:-.01em}
 .btn,.btn.light,.btn.lg{background:var(--ink);color:var(--bg)}.btn::before{background:#2F7A5A}.btn:hover{color:var(--ink)}
 .vsl-fb .play{background:var(--ink);color:var(--bg)}.ty-check{background:var(--ink);color:var(--bg)}

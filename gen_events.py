@@ -8,6 +8,9 @@ import json, pathlib, sys, html as H
 
 ROOT = pathlib.Path(__file__).parent
 OUT = ROOT / 'ev'
+# Skrift (16/12): lokal reserveskrift Sfb (local() rammer filen, ikke systemets alias), så en brugervalgt Android-systemskrift
+# ikke tager over, når webfonten ikke er hentet. Samme som fbm-client src/p/skrift.js. Aldrig system-ui/-apple-system.
+SFB_FACE = '@font-face{font-family:Sfb;src:local("Helvetica Neue"),local("HelveticaNeue"),local("Helvetica"),local("Arial"),local("ArialMT"),local("Roboto"),local("Roboto Regular"),local("Roboto-Regular"),local("Noto Sans"),local("NotoSans-Regular");font-weight:400}@font-face{font-family:Sfb;src:local("Helvetica Neue Bold"),local("HelveticaNeue-Bold"),local("Helvetica Bold"),local("Helvetica-Bold"),local("Arial Bold"),local("Arial-BoldMT"),local("Roboto Bold"),local("Roboto-Bold"),local("Noto Sans Bold"),local("NotoSans-Bold");font-weight:700}'
 OUT.mkdir(exist_ok=True)
 CHOSEN = sys.argv[1] if len(sys.argv) > 1 else 'a'
 
@@ -269,23 +272,23 @@ PAL = {
 D = {
  'a': dict(name='Aftenlys', kind='Performance', note='Mørk og varm. Split-hero med video, kort, tal og CTA overalt. Cormorant + Manrope.',
    fonts='family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Manrope:wght@400;500;600;700',
-   vars='--display:"Cormorant Garamond",Georgia,serif;--body:Manrope,system-ui,sans-serif;--hw:600;--hls:-.01em;--r:18px',
+   vars='--display:"Cormorant Garamond",Georgia,serif;--body:Manrope,Sfb,"Helvetica Neue",Helvetica,Arial,Roboto,"Noto Sans",sans-serif;--hw:600;--hls:-.01em;--r:18px',
    hero='split', pals=['messing', 'kul', 'bordeaux', 'skov']),
  'b': dict(name='Champagne', kind='Performance', note='Lyst bryllupsmagasin med polaroid-vifte i hero. Instrument Serif + DM Sans.',
    fonts='family=Instrument+Serif:ital@0;1&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700',
-   vars='--display:"Instrument Serif",Georgia,serif;--body:"DM Sans",system-ui,sans-serif;--hw:400;--hls:-.015em;--r:6px',
+   vars='--display:"Instrument Serif",Georgia,serif;--body:"DM Sans",Sfb,"Helvetica Neue",Helvetica,Arial,Roboto,"Noto Sans",sans-serif;--hw:400;--hls:-.015em;--r:6px',
    hero='fan', pals=['champagne', 'salvie', 'sten', 'hvid']),
  'c': dict(name='Natscene', kind='Performance', note='Filmisk med fuldskærms-video bag overskriften. Bricolage Grotesque + Inter.',
    fonts='family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Inter:wght@400;500;600',
-   vars='--display:"Bricolage Grotesque",system-ui,sans-serif;--body:Inter,system-ui,sans-serif;--hw:700;--hls:-.035em;--r:22px',
+   vars='--display:"Bricolage Grotesque",Sfb,"Helvetica Neue",Helvetica,Arial,Roboto,"Noto Sans",sans-serif;--body:Inter,Sfb,"Helvetica Neue",Helvetica,Arial,Roboto,"Noto Sans",sans-serif;--hw:700;--hls:-.035em;--r:22px',
    hero='full', pals=['natrose', 'kul', 'bordeaux', 'skov']),
  'd': dict(name='Redaktion', kind='High-end', note='Som Greg Finck: navnet i kæmpe serif delt om ét billede, hvidt, skarpe kanter, tynde linjer. Bodoni Moda + Jost. Demo med stemningsbilleder fra Unsplash.',
    fonts='family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..600;1,6..96,400..600&family=Jost:wght@400;500',
-   vars='--display:"Bodoni Moda",Didot,Georgia,serif;--body:Jost,system-ui,sans-serif;--hw:400;--hls:-.02em;--r:0px',
+   vars='--display:"Bodoni Moda",Didot,Georgia,serif;--body:Jost,Sfb,"Helvetica Neue",Helvetica,Arial,Roboto,"Noto Sans",sans-serif;--hw:400;--hls:-.02em;--r:0px',
    hero='name', ed=True, pals=['hvid', 'mono', 'champagne', 'sten']),
  'e': dict(name='Atelier', kind='High-end', note='Som Elizabeth Messina og Tec Petaja: centreret, luftigt, bredt billede med hvid kant og kursiv serif. Cormorant + Jost. Demo med stemningsbilleder fra Unsplash.',
    fonts='family=Cormorant:ital,wght@0,400;0,500;1,400;1,500&family=Jost:wght@400;500',
-   vars='--display:Cormorant,Georgia,serif;--body:Jost,system-ui,sans-serif;--hw:400;--hls:-.01em;--r:0px',
+   vars='--display:Cormorant,Georgia,serif;--body:Jost,Sfb,"Helvetica Neue",Helvetica,Arial,Roboto,"Noto Sans",sans-serif;--hw:400;--hls:-.01em;--r:0px',
    hero='atelier', ed=True, pals=['salvie', 'hvid', 'champagne', 'sten']),
 }
 
@@ -922,7 +925,7 @@ def page(key, d, pal, v2=False, cv=None):
 <link rel="preload" as="image" href="{('/media/ev/r2/' + v['fan'][0][0][2:] + '-480.webp') if v.get('fan') else vposter(('beach' if key=='bryllup' else 'gigblue') if dd['hero']=='name' else hk) if (dd['hero'] in ('split','fan','name') or land) else '/media/ev/'+c['hero_img'][0]+'-960.webp'}">
 {pixel}
 <script src="/track.js" async></script>
-<style>:root{{{pv};{dd["vars"]};--scheme:{pmode}}}{CSS}</style>
+<style>{SFB_FACE}:root{{{pv};{dd["vars"]};--scheme:{pmode}}}{CSS}</style>
 </head>
 <body class="dir-{d}{" ed" if dd.get("ed") else ""}{" v2" if v2 else ""} pal-{pal}">
 <header class="nav" id="nav"><div class="wrap"><a class="logo" href="#top">Oscar Jønsson<small>Musik</small></a>{cta("Få et tilbud", "sm", sec="nav")}</div></header>
@@ -1047,7 +1050,7 @@ def tak_page(key, d, pal):
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?{dd["fonts"]}&display=swap">
 {pixel_tag()}
 <script src="/track.js" async></script>
-<style>:root{{{pv};{dd["vars"]};--scheme:{pmode}}}{CSS}{TAK_CSS}</style>
+<style>{SFB_FACE}:root{{{pv};{dd["vars"]};--scheme:{pmode}}}{CSS}{TAK_CSS}</style>
 </head>
 <body class="dir-{d} v2 pal-{pal}" data-page="{key}">
 <header class="nav" id="nav"><div class="wrap"><a class="logo" href="/">Oscar Jønsson<small>Musik</small></a><a class="btn sm ghost" href="/">Til forsiden</a></div></header>
@@ -1224,9 +1227,10 @@ for x in VERS:
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&display=swap">
 <style>
+@font-face{font-family:Sfb;src:local("Helvetica Neue"),local("HelveticaNeue"),local("Helvetica"),local("Arial"),local("ArialMT"),local("Roboto"),local("Roboto Regular"),local("Roboto-Regular"),local("Noto Sans"),local("NotoSans-Regular");font-weight:400}@font-face{font-family:Sfb;src:local("Helvetica Neue Bold"),local("HelveticaNeue-Bold"),local("Helvetica Bold"),local("Helvetica-Bold"),local("Arial Bold"),local("Arial-BoldMT"),local("Roboto Bold"),local("Roboto-Bold"),local("Noto Sans Bold"),local("NotoSans-Bold");font-weight:700}
 :root{--bg:#F6F1E8;--bg2:#EFE7DA;--card:#FFFDF9;--ink:#1F1A15;--ink2:#4E463D;--mute:#6E655A;--line:rgba(31,26,21,.12);--accent:#7E5F35;--on:#FFFBF4}
 *{box-sizing:border-box}html,body{margin:0;height:100%}
-body{font-family:"DM Sans",system-ui,sans-serif;background:var(--bg2);color:var(--ink);display:flex;flex-direction:column}
+body{font-family:"DM Sans",Sfb,"Helvetica Neue",Helvetica,Arial,Roboto,"Noto Sans",sans-serif;background:var(--bg2);color:var(--ink);display:flex;flex-direction:column}
 header{background:var(--bg);border-bottom:1px solid var(--line);padding:14px 20px 12px}
 .top{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
 h1{font-family:"Instrument Serif",Georgia,serif;font-weight:400;font-size:1.6rem;margin:0;line-height:1.1}
@@ -1309,19 +1313,20 @@ for key, d in (('bryllup', 'b'), ('firmafest', 'a')):
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,400;6..96,500&family=Jost:wght@400;500&display=swap">
 <style>
+{SFB_FACE}
 :root{{--bg:#FAFAF8;--ink:#141414;--ink2:#4A4A4A;--mute:#6E6E6E;--line:rgba(20,20,20,.12);--card:#fff}}
 @media (prefers-color-scheme:dark){{:root:not([data-theme=light]){{--bg:#121212;--ink:#F2F2F0;--ink2:#C2C2C0;--mute:#9A9A98;--line:rgba(242,242,240,.14);--card:#1B1B1B}}}}
-*{{box-sizing:border-box}}body{{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Jost,system-ui,sans-serif;-webkit-font-smoothing:antialiased}}
+*{{box-sizing:border-box}}body{{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Jost,Sfb,"Helvetica Neue",Helvetica,Arial,Roboto,"Noto Sans",sans-serif;-webkit-font-smoothing:antialiased}}
 .wrap{{width:min(1240px,100% - 32px);margin:auto}}
 header{{padding:clamp(36px,6vw,72px) 0 18px;display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:20px;border-bottom:1px solid var(--line)}}
 h1{{font:400 clamp(2.4rem,6vw,4.6rem)/.95 "Bodoni Moda",Georgia,serif;letter-spacing:-.03em;margin:0}}
-h1 small{{display:block;font:500 .78rem Jost,sans-serif;letter-spacing:.26em;text-transform:uppercase;color:var(--ink2);margin-bottom:14px}}
+h1 small{{display:block;font:500 .78rem Jost,Sfb,"Helvetica Neue",Helvetica,Arial,Roboto,"Noto Sans",sans-serif;letter-spacing:.26em;text-transform:uppercase;color:var(--ink2);margin-bottom:14px}}
 .seg{{display:inline-flex;border:1px solid var(--ink)}}
-.seg button{{font:500 .8rem Jost,sans-serif;letter-spacing:.18em;text-transform:uppercase;padding:13px 22px;min-height:46px;background:transparent;color:var(--ink);border:0;cursor:pointer}}
+.seg button{{font:500 .8rem Jost,Sfb,"Helvetica Neue",Helvetica,Arial,Roboto,"Noto Sans",sans-serif;letter-spacing:.18em;text-transform:uppercase;padding:13px 22px;min-height:46px;background:transparent;color:var(--ink);border:0;cursor:pointer}}
 .seg button[aria-pressed=true]{{background:var(--ink);color:var(--bg)}}
 .lives{{display:flex;flex-wrap:wrap;gap:8px 22px;padding:16px 0 0;font-size:.95rem;color:var(--ink2)}}
 .lives a{{color:var(--ink)}}
-h2{{font:500 .8rem Jost,sans-serif;letter-spacing:.26em;text-transform:uppercase;color:var(--ink2);margin:48px 0 16px;display:flex;align-items:center;gap:14px}}
+h2{{font:500 .8rem Jost,Sfb,"Helvetica Neue",Helvetica,Arial,Roboto,"Noto Sans",sans-serif;letter-spacing:.26em;text-transform:uppercase;color:var(--ink2);margin:48px 0 16px;display:flex;align-items:center;gap:14px}}
 h2::after{{content:"";flex:1;height:1px;background:var(--line)}}
 .grid{{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));gap:22px}}
 .card{{background:var(--card);border:1px solid var(--line);display:flex;flex-direction:column}}
@@ -1329,19 +1334,19 @@ h2::after{{content:"";flex:1;height:1px;background:var(--line)}}
 .shot .sd{{width:100%;height:100%;object-fit:cover;object-position:top;display:block;transition:transform .5s}}
 .shot:hover .sd{{transform:scale(1.02)}}
 .shot .sm{{position:absolute;right:12px;bottom:-34%;width:24%;height:auto;border:3px solid #fff;box-shadow:0 14px 30px -10px rgba(0,0,0,.55);background:#fff}}
-.live{{position:absolute;left:12px;top:12px;background:#1E7F4E;color:#fff;font:500 .72rem Jost,sans-serif;letter-spacing:.16em;text-transform:uppercase;padding:6px 10px}}
+.live{{position:absolute;left:12px;top:12px;background:#1E7F4E;color:#fff;font:500 .72rem Jost,Sfb,"Helvetica Neue",Helvetica,Arial,Roboto,"Noto Sans",sans-serif;letter-spacing:.16em;text-transform:uppercase;padding:6px 10px}}
 .meta{{padding:20px 20px 22px;display:flex;flex-direction:column;gap:12px;flex:1}}
 .top{{display:flex;justify-content:space-between;align-items:baseline;gap:12px}}
 h3{{font:400 1.7rem/1.1 "Bodoni Moda",Georgia,serif;margin:0;letter-spacing:-.01em}}
 .kind{{font-size:.72rem;letter-spacing:.2em;text-transform:uppercase;color:var(--mute);white-space:nowrap}}
 .meta p{{margin:0;color:var(--ink2);font-size:.95rem}}
 .chips{{display:flex;flex-wrap:wrap;gap:8px}}
-.ch{{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:6px 12px 6px 7px;border:1px solid var(--line);background:transparent;color:var(--ink);font:500 .85rem Jost,sans-serif;cursor:pointer}}
+.ch{{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:6px 12px 6px 7px;border:1px solid var(--line);background:transparent;color:var(--ink);font:500 .85rem Jost,Sfb,"Helvetica Neue",Helvetica,Arial,Roboto,"Noto Sans",sans-serif;cursor:pointer}}
 .ch i{{width:28px;height:28px;border-radius:50%;border:1px solid var(--line);flex:none}}
 a.ch{{text-decoration:none}}
 .ch[aria-pressed=true]{{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}}
 .act{{display:flex;flex-wrap:wrap;gap:10px;margin-top:auto;padding-top:6px}}
-.b{{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:12px 18px;border:1px solid var(--ink);color:var(--ink);text-decoration:none;font:500 .78rem Jost,sans-serif;letter-spacing:.16em;text-transform:uppercase}}
+.b{{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:12px 18px;border:1px solid var(--ink);color:var(--ink);text-decoration:none;font:500 .78rem Jost,Sfb,"Helvetica Neue",Helvetica,Arial,Roboto,"Noto Sans",sans-serif;letter-spacing:.16em;text-transform:uppercase}}
 .b.pri{{background:var(--ink);color:var(--bg)}}
 footer{{margin:56px 0 0;padding:22px 0 40px;border-top:1px solid var(--line);color:var(--mute);font-size:.9rem}}
 @media (max-width:520px){{.shot .sm{{width:28%}}.act .b{{flex:1;letter-spacing:.1em;font-size:.74rem;padding:12px 10px;white-space:nowrap}}}}
@@ -1391,9 +1396,10 @@ for key in ('bryllup', 'firmafest'):
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&display=swap">
 <style>
+{SFB_FACE}
 :root{{--bg:#F6F1E8;--card:#FFFDF9;--ink:#1F1A15;--ink2:#4E463D;--mute:#6E655A;--line:rgba(31,26,21,.12);--accent:#7E5F35}}
 @media (prefers-color-scheme:dark){{:root:not([data-theme=light]){{--bg:#14110E;--card:#1C1814;--ink:#F4EEE5;--ink2:#C9BFB2;--mute:#9C9184;--line:rgba(244,238,229,.13);--accent:#D8B67E}}}}
-*{{box-sizing:border-box}}body{{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "DM Sans",system-ui,sans-serif;-webkit-font-smoothing:antialiased}}
+*{{box-sizing:border-box}}body{{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "DM Sans",Sfb,"Helvetica Neue",Helvetica,Arial,Roboto,"Noto Sans",sans-serif;-webkit-font-smoothing:antialiased}}
 .wrap{{width:min(1240px,100% - 32px);margin:auto}}
 header{{padding:clamp(40px,7vw,80px) 0 22px;display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:22px;border-bottom:1px solid var(--line)}}
 .eb{{display:block;font-size:.85rem;letter-spacing:.24em;text-transform:uppercase;color:var(--ink2);margin-bottom:14px}}
@@ -1401,9 +1407,9 @@ h1{{font:400 clamp(2.6rem,7vw,4.8rem)/.95 "Instrument Serif",Georgia,serif;margi
 h1 em{{color:var(--accent)}}
 .intro{{max-width:560px;color:var(--ink2);margin:14px 0 0}}
 .seg{{display:inline-flex;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:4px}}
-.seg button{{font:600 .95rem "DM Sans",sans-serif;padding:12px 24px;min-height:46px;border:0;border-radius:999px;background:transparent;color:var(--ink);cursor:pointer}}
+.seg button{{font:600 .95rem "DM Sans",Sfb,"Helvetica Neue",Helvetica,Arial,Roboto,"Noto Sans",sans-serif;padding:12px 24px;min-height:46px;border:0;border-radius:999px;background:transparent;color:var(--ink);cursor:pointer}}
 .seg button[aria-pressed=true]{{background:var(--ink);color:var(--bg)}}
-h2{{font:500 .85rem "DM Sans",sans-serif;letter-spacing:.22em;text-transform:uppercase;color:var(--ink2);margin:44px 0 16px;display:flex;align-items:center;gap:14px}}
+h2{{font:500 .85rem "DM Sans",Sfb,"Helvetica Neue",Helvetica,Arial,Roboto,"Noto Sans",sans-serif;letter-spacing:.22em;text-transform:uppercase;color:var(--ink2);margin:44px 0 16px;display:flex;align-items:center;gap:14px}}
 h2::after{{content:"";flex:1;height:1px;background:var(--line)}}
 .grid{{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:20px}}
 .fc{{background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column}}

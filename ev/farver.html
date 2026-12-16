@@ -4,9 +4,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&display=swap">
 <style>
+@font-face{font-family:Sfb;src:local("Helvetica Neue"),local("HelveticaNeue"),local("Helvetica"),local("Arial"),local("ArialMT"),local("Roboto"),local("Roboto Regular"),local("Roboto-Regular"),local("Noto Sans"),local("NotoSans-Regular");font-weight:400}@font-face{font-family:Sfb;src:local("Helvetica Neue Bold"),local("HelveticaNeue-Bold"),local("Helvetica Bold"),local("Helvetica-Bold"),local("Arial Bold"),local("Arial-BoldMT"),local("Roboto Bold"),local("Roboto-Bold"),local("Noto Sans Bold"),local("NotoSans-Bold");font-weight:700}
 :root{--bg:#F6F1E8;--card:#FFFDF9;--ink:#1F1A15;--ink2:#4E463D;--mute:#6E655A;--line:rgba(31,26,21,.12);--accent:#7E5F35}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#14110E;--card:#1C1814;--ink:#F4EEE5;--ink2:#C9BFB2;--mute:#9C9184;--line:rgba(244,238,229,.13);--accent:#D8B67E}}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "DM Sans",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "DM Sans",Sfb,"Helvetica Neue",Helvetica,Arial,Roboto,"Noto Sans",sans-serif;-webkit-font-smoothing:antialiased}
 .wrap{width:min(1240px,100% - 32px);margin:auto}
 header{padding:clamp(40px,7vw,80px) 0 22px;display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:22px;border-bottom:1px solid var(--line)}
 .eb{display:block;font-size:.85rem;letter-spacing:.24em;text-transform:uppercase;color:var(--ink2);margin-bottom:14px}
@@ -14,9 +15,9 @@ h1{font:400 clamp(2.6rem,7vw,4.8rem)/.95 "Instrument Serif",Georgia,serif;margin
 h1 em{color:var(--accent)}
 .intro{max-width:560px;color:var(--ink2);margin:14px 0 0}
 .seg{display:inline-flex;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:4px}
-.seg button{font:600 .95rem "DM Sans",sans-serif;padding:12px 24px;min-height:46px;border:0;border-radius:999px;background:transparent;color:var(--ink);cursor:pointer}
+.seg button{font:600 .95rem "DM Sans",Sfb,"Helvetica Neue",Helvetica,Arial,Roboto,"Noto Sans",sans-serif;padding:12px 24px;min-height:46px;border:0;border-radius:999px;background:transparent;color:var(--ink);cursor:pointer}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
-h2{font:500 .85rem "DM Sans",sans-serif;letter-spacing:.22em;text-transform:uppercase;color:var(--ink2);margin:44px 0 16px;display:flex;align-items:center;gap:14px}
+h2{font:500 .85rem "DM Sans",Sfb,"Helvetica Neue",Helvetica,Arial,Roboto,"Noto Sans",sans-serif;letter-spacing:.22em;text-transform:uppercase;color:var(--ink2);margin:44px 0 16px;display:flex;align-items:center;gap:14px}
 h2::after{content:"";flex:1;height:1px;background:var(--line)}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:20px}
 .fc{background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column}

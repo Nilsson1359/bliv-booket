@@ -41,6 +41,7 @@ src="https://www.facebook.com/tr?id=1708597793574696&ev=PageView&noscript=1"
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Manrope:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&display=swap">
 <style>
+/* Skrift (16/12): lokal reserveskrift Sfb (local() rammer filen, ikke systemets alias), så en brugervalgt Android-systemskrift ikke tager over, når webfonten ikke er hentet. Aldrig system-ui/-apple-system. */@font-face{font-family:Sfb;src:local("Helvetica Neue"),local("HelveticaNeue"),local("Helvetica"),local("Arial"),local("ArialMT"),local("Roboto"),local("Roboto Regular"),local("Roboto-Regular"),local("Noto Sans"),local("NotoSans-Regular");font-weight:400}@font-face{font-family:Sfb;src:local("Helvetica Neue Bold"),local("HelveticaNeue-Bold"),local("Helvetica Bold"),local("Helvetica-Bold"),local("Arial Bold"),local("Arial-BoldMT"),local("Roboto Bold"),local("Roboto-Bold"),local("Noto Sans Bold"),local("NotoSans-Bold");font-weight:700}
 :root{
   --bg:#F4EFE7; --sand:#E9E0D0; --warm:#FBF8F2; --amber:#F0E4CB; --card:#FFFDF9;
   --stage:#17150F; --stage2:#221F18;
@@ -50,8 +51,8 @@ src="https://www.facebook.com/tr?id=1708597793574696&ev=PageView&noscript=1"
   --ph:#D8D2C8; --ph2:#CBC4B8; --ph3:#E4DFD6;
   --accentT:#8B6219; /* accent til små tekster (AA-kontrast) */
   --rc:24px; --rt:14px; /* container- og tile-radius */
-  --display:"Bricolage Grotesque",ui-sans-serif,system-ui,"Helvetica Neue",Arial,sans-serif;
-  --body:"Manrope",ui-sans-serif,system-ui,"Helvetica Neue",Arial,sans-serif;
+  --display:"Bricolage Grotesque",Sfb,"Helvetica Neue",Helvetica,Arial,Roboto,"Noto Sans",sans-serif;
+  --body:"Manrope",Sfb,"Helvetica Neue",Helvetica,Arial,Roboto,"Noto Sans",sans-serif;
   --serif:"Instrument Serif",Georgia,"Times New Roman",serif;
   --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
   --navh:68px; --gutter:clamp(16px,5vw,64px); --max:1200px;
@@ -823,8 +824,8 @@ footer{background:var(--stage);color:var(--ink3);border-color:var(--line)}
 :root{--display:"Playfair Display",Georgia,serif}
 h1,h2,h3,.card h3,.ov-p,.hero-meta b,.logo,.story .shout{font-family:"Playfair Display",Georgia,serif;letter-spacing:-.01em}
 h1{font-weight:600;font-size:clamp(2rem,3.5vw,3.1rem);line-height:1.08}h1 em{font-style:italic;font-weight:500}h2{font-weight:600;font-size:clamp(1.65rem,2.9vw,2.5rem);line-height:1.1}h3,.card h3{font-weight:600}.ov-p{font-weight:600;font-size:1.2rem}
-.big,.kpi b{font-family:"Manrope",sans-serif;font-weight:700;letter-spacing:-.02em}
-.btn,.fsteps li{font-family:"Manrope",sans-serif;font-weight:700}
+.big,.kpi b{font-family:"Manrope",Sfb,"Helvetica Neue",Helvetica,Arial,Roboto,"Noto Sans",sans-serif;font-weight:700;letter-spacing:-.02em}
+.btn,.fsteps li{font-family:"Manrope",Sfb,"Helvetica Neue",Helvetica,Arial,Roboto,"Noto Sans",sans-serif;font-weight:700}
 .story .shout{text-transform:none;font-style:italic;font-weight:600}
 .story .letter .q em,.story .letter .hook-a,.card .close em{color:var(--accentT)!important}
 .ov-s .ov-l,.card .num,.card .two-lists .h4,.pc .h4,.kpct,.dg-f .ac,.fsteps li span,.tcard .twho span{color:var(--accentT)}

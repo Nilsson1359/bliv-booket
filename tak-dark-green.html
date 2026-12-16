@@ -34,6 +34,7 @@ src="https://www.facebook.com/tr?id=1708597793574696&ev=PageView&noscript=1"
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Syne:wght@500;600;700;800&family=Manrope:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&display=swap">
 <style>
+/* Skrift (16/12): lokal reserveskrift Sfb (local() rammer filen, ikke systemets alias), så en brugervalgt Android-systemskrift ikke tager over, når webfonten ikke er hentet. Aldrig system-ui/-apple-system. */@font-face{font-family:Sfb;src:local("Helvetica Neue"),local("HelveticaNeue"),local("Helvetica"),local("Arial"),local("ArialMT"),local("Roboto"),local("Roboto Regular"),local("Roboto-Regular"),local("Noto Sans"),local("NotoSans-Regular");font-weight:400}@font-face{font-family:Sfb;src:local("Helvetica Neue Bold"),local("HelveticaNeue-Bold"),local("Helvetica Bold"),local("Helvetica-Bold"),local("Arial Bold"),local("Arial-BoldMT"),local("Roboto Bold"),local("Roboto-Bold"),local("Noto Sans Bold"),local("NotoSans-Bold");font-weight:700}
 :root{
   --bg:#F4EFE7; --sand:#E9E0D0; --warm:#FBF8F2; --amber:#F0E4CB; --card:#FFFDF9;
   --stage:#17150F; --stage2:#221F18;
@@ -43,8 +44,8 @@ src="https://www.facebook.com/tr?id=1708597793574696&ev=PageView&noscript=1"
   --ph:#D8D2C8; --ph2:#CBC4B8; --ph3:#E4DFD6;
   --accentT:#8B6219; /* accent til små tekster (AA-kontrast) */
   --rc:24px; --rt:14px; /* container- og tile-radius */
-  --display:"Bricolage Grotesque",ui-sans-serif,system-ui,"Helvetica Neue",Arial,sans-serif;
-  --body:"Manrope",ui-sans-serif,system-ui,"Helvetica Neue",Arial,sans-serif;
+  --display:"Bricolage Grotesque",Sfb,"Helvetica Neue",Helvetica,Arial,Roboto,"Noto Sans",sans-serif;
+  --body:"Manrope",Sfb,"Helvetica Neue",Helvetica,Arial,Roboto,"Noto Sans",sans-serif;
   --serif:"Instrument Serif",Georgia,"Times New Roman",serif;
   --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
   --navh:68px; --gutter:clamp(16px,5vw,64px); --max:1200px;
@@ -753,8 +754,8 @@ footer{background:var(--stage);color:var(--ink3);border-color:var(--line)}
 .bk-body{padding:0}.bk-body::after{height:0}.bk-body iframe{background:var(--card);border-radius:0;min-height:100%}.bk-load{inset:0;border-radius:0;background:var(--card)}
 
 :root{--bg:#0E1411;--warm:#111A15;--amber:#101915;--sand:#1F2E27;--card:#162019;--stage:#070B09;--stage2:#0C1310;--ink:#EEF3EF;--ink2:#B4C1B9;--ink3:#7E8C84;--line:rgba(238,243,239,.1);--line2:rgba(238,243,239,.22);--accent:#3DD68C;--accent2:#8CEFC0;--accentD:#1E7A4E;--accentT:#8CEFC0;--ph:#22302A;--ph2:#1B2721;--ph3:#2B3B33}
-:root{--display:"Syne",ui-sans-serif,system-ui,sans-serif}
-h1,h2,h3,.big,.card h3,.fsteps li,.ov-p,.kpi b,.hero-meta b,.btn,.logo{font-family:"Syne",ui-sans-serif,system-ui,sans-serif;letter-spacing:-.01em}
+:root{--display:"Syne",Sfb,"Helvetica Neue",Helvetica,Arial,Roboto,"Noto Sans",sans-serif}
+h1,h2,h3,.big,.card h3,.fsteps li,.ov-p,.kpi b,.hero-meta b,.btn,.logo{font-family:"Syne",Sfb,"Helvetica Neue",Helvetica,Arial,Roboto,"Noto Sans",sans-serif;letter-spacing:-.01em}
 h1{font-weight:800;font-size:clamp(1.6rem,2.7vw,2.4rem);line-height:1.1}h2{font-weight:700;font-size:clamp(1.4rem,2.4vw,2.1rem)}
 .story .letter .q em,.story .letter .hook-a,.card .close em{color:var(--accentT)!important}
 .ov-s .ov-l,.card .num,.card .two-lists .h4,.pc .h4,.kpct,.dg-f .ac,.fsteps li span,.tcard .twho span{color:var(--accentT)}
