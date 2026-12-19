@@ -178,3 +178,8 @@
 
 /* 19/12 2026: "Spring over" på sidste trin. På mobil står knappen alene på første linje, links under */
 @media (max-width:640px){.fnav:has(#xSkip) .fbtn{flex:1 1 100%}}
+/* artist-filteret (20/12 2026): forklaringen før valget, spinner i et svar-felt, Oscars underskrift på aflysningen */
+.fgate .fpre{max-width:54ch;margin:0;color:var(--ink2);line-height:1.55}
+.fo .fspin{display:inline-block;vertical-align:-3px;margin-right:8px;border-color:color-mix(in srgb,var(--ink) 25%,transparent);border-top-color:var(--ink)}
+.fo:disabled{cursor:default}
+.fsign{margin:2px 0 0;color:var(--ink2);font-style:italic}

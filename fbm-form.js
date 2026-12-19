@@ -45,6 +45,13 @@
     { id: 'extra', type: 'extra', q: 'Til sidst: hvor kan Oscar se dig spille?', help: 'Så kan han kigge på det før samtalen og bruge tiden på din plan i stedet for det grundlæggende.',
       en: { q: 'Last one: where can Oscar see you play?', help: 'Then he can look at it before the call and spend the time on your plan instead of the basics.' } }
   ];
+  // Artist-filteret (20/12 2026, Oskars ordre): på forsiden (GHL-kalenderen) er cover-spørgsmålet det FØRSTE efter bookingen.
+  // "Kun mit eget materiale" viser en forklaring med to valg (S.a.cover_valg 'fortsaet' / 'kun_egen'). Kun egen musik = samtalen
+  // aflyses (/api/egen-musik) og tælles ikke i Meta. Annonce-konverteringen sendes først, når cover-svaret er klart (convOk);
+  // svarer de slet ikke, sender serveren den 10 min efter bookingen (samme event_id'er, så Meta tæller den én gang).
+  var OWN = 'Kun mit eget materiale';
+  if (WIDGET) QS.unshift(QS.splice(QS.map(function (x) { return x.id; }).indexOf('cover'), 1)[0]);
+  var convOk = function () { return !WIDGET || !!(S.a.cover && (S.a.cover !== OWN || S.a.cover_valg === 'fortsaet')); };
   // engelsk: spørgsmål/hjælp/labels fra .en; værdien der gemmes (data-v) er altid den danske
   if (EN) QS.forEach(function (st) { if (st.en) { st.q = st.en.q; st.help = st.en.help || ''; } });
   var label = function (st, k) { return EN && st.en && st.en.opts ? st.en.opts[k] : st.opts[k]; };
@@ -184,7 +191,9 @@
 
   var render = function () {
     MC.remove('wide'); MC.remove('wg'); MC.toggle('end', !!(S.booked && S.final));
+    if (S.booked && S.cancelled) return renderCancelled();
     if (S.booked && S.final) return renderDone();
+    if (S.booked && S.gate) return renderGate();
     if (S.booked) return renderQ();
     return WIDGET ? renderWidget() : renderContact();   // dansk (17/11): GHL-kalenderen er første skærm, intet kontakttrin foran
   };
@@ -440,7 +449,7 @@
         S.booked = { start: x.start, end: x.end || null };
         if (!wasShown) S.q = firstOpen();
         persist();
-        fireConv();   // annoncerne: kun bekræftede bookinger, samme event_id'er som serverens CAPI
+        if (convOk()) fireConv();   // annoncerne: kun bekræftede bookinger, samme event_id'er som serverens CAPI (artist-filteret: efter cover-svaret)
         if (!wasShown) render(); else { var bk = $('.fbooked b', B); if (bk && M) bk.innerHTML = when(); }
       })
       .catch(retry);
@@ -496,6 +505,12 @@
           $$('.fo', B).forEach(function (x) { x.setAttribute('aria-checked', 'false'); }); b.setAttribute('aria-checked', 'true');
           S.a[st.id] = b.dataset.v; S.q = k + 1;
           ev('bk:field', { f: st.id });
+          // artist-filteret: kun eget materiale -> forklaringen først; ellers tæller bookingen nu i Meta (hvis den er bekræftet)
+          if (WIDGET && st.id === 'cover') {
+            if (b.dataset.v === OWN && S.a.cover_valg !== 'fortsaet') { S.a.cover_valg = ''; S.gate = true; S.q = k; saveSoon(); setTimeout(renderGate, 240); return; }
+            if (b.dataset.v !== OWN) S.a.cover_valg = '';
+            if (S.booked && S.booked.start && convOk()) fireConv();
+          }
           saveSoon(); setTimeout(renderQ, 240);   // svaret gemmes med det samme (debounced), scoren regnes på serveren
         });
       });
@@ -531,6 +546,58 @@
       var go = function () { S.final = true; persist(); ev('bk:field', { f: 'extra_skip' }); finish(); };
       saveNow(false, { final: true }).then(go, go);
     });
+  };
+  // ── artist-filteret: forklaring + to valg ──
+  var renderGate = function () {
+    prog(1, 'Tid booket · sidste trin');
+    var o = ['Ja, jeg vil gerne fortsætte', 'Jeg vil kun have promoveret min egen musik'];
+    B.innerHTML = '<div class="fstep fgate">' + head('Inden vi går videre', 'Vil du stadig gerne fortsætte, eller vil du kun have promoveret din egen musik?', '',
+        'Vi hjælper kun med at booke jobs til arrangementer som bryllupper, firmafester og fødselsdage, hvor det primære er covermusik. Du kan selvfølgelig godt mixe noget af dit eget ind, men det er covermusikken, der er det primære.') +
+      '<div class="fopts" role="radiogroup" aria-labelledby="fbmQ">' + o.map(function (x, i) { return '<button type="button" class="fo" role="radio" data-i="' + i + '" aria-checked="false"><kbd>' + String.fromCharCode(65 + i) + '</kbd><span>' + esc(x) + '</span></button>'; }).join('') + '</div>' +
+      '<p class="ferr" id="fErr" role="alert"></p><div class="fnav"><button type="button" class="fback" id="fBack">Tilbage</button></div></div>';
+    B.scrollTop = 0;
+    var bt = $$('.fo', B);
+    $('#fBack', B).addEventListener('click', function () { S.gate = false; S.q = 0; persist(); renderQ(); });
+    bt[0].addEventListener('click', function () {
+      bt[0].setAttribute('aria-checked', 'true');
+      S.a.cover_valg = 'fortsaet'; S.gate = false; S.q = 1; ev('bk:field', { f: 'cover_fortsaet' });
+      if (S.booked && S.booked.start) fireConv();
+      saveSoon(); setTimeout(renderQ, 240);
+    });
+    bt[1].addEventListener('click', function () {
+      bt[1].setAttribute('aria-checked', 'true'); bt.forEach(function (x) { x.disabled = true; });
+      bt[1].querySelector('span').innerHTML = '<i class="fspin" aria-hidden="true"></i>Aflyser samtalen';
+      S.a.cover_valg = 'kun_egen'; ev('bk:field', { f: 'cover_kun_egen' });
+      saveNow(false).then(function () { cancelOwn(0); });
+    });
+    B.onkeydown = function (e) {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      var x = e.key.length === 1 ? bt[e.key.toUpperCase().charCodeAt(0) - 65] : null;
+      if (x && !x.disabled) { e.preventDefault(); x.click(); }
+    };
+    focusFirst();
+  };
+  // aflysningen: serveren venter på, at bookingen er bekræftet (202). Er den ikke bekræftet efter ca. 1 min, aflyser serveren
+  // den selv, når den bekræftes (fbmWidgetClaim), så beskeden vises alligevel. Fejler aflysningen i GHL, får Oscar besked.
+  var cancelOwn = function (n) {
+    var done = function (st) { S.cancelled = st; S.gate = false; persist(); renderCancelled(); };
+    fetch('/api/egen-musik', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ lid: S.lid }), keepalive: true })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (x) { return { s: r.status, x: x }; }); })
+      .then(function (r) {
+        if (r.x && r.x.ok) return done('ok');
+        if (r.s === 202 && n < 12) return setTimeout(function () { cancelOwn(n + 1); }, 5000);
+        done(r.s === 202 ? 'ok' : 'fejl');
+      })
+      .catch(function () { if (n < 12) setTimeout(function () { cancelOwn(n + 1); }, 5000); else done('fejl'); });
+  };
+  var renderCancelled = function () {
+    prog(NP, 'Samtalen er aflyst'); MC.add('end');
+    B.innerHTML = '<div class="fstep fend fcancel">' +
+      (S.cancelled === 'fejl'
+        ? '<p class="fk">Tak for dit svar</p><h3 class="fq" id="fbmQ">Vi aflyser samtalen for dig</h3><p class="fh">Vi kan desværre ikke hjælpe med at promovere din egen musik. Det lykkedes ikke at aflyse samtalen automatisk, så Oscar aflyser den for dig. Så bruger du heller ikke en time på noget, der ikke passer til dig. Held og lykke med musikken.</p>'
+        : '<p class="fk">Samtalen er aflyst</p><h3 class="fq" id="fbmQ">Vi har desværre aflyst mødet</h3><p class="fh">Vi kan desværre ikke hjælpe med at promovere din egen musik, så vi har aflyst jeres samtale. Så bruger du heller ikke en time på noget, der ikke passer til dig. Held og lykke med musikken.</p>') +
+      '<p class="fsign">/Oscar</p></div>';
+    B.scrollTop = 0;
   };
   // færdig: forsiden (live) -> tak-siden for ALLE. Konverteringen er allerede sendt ved bookingen, så tak-siden sender ikke igen.
   var finish = function () {
