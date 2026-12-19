@@ -478,7 +478,7 @@
         '') +
         '<label class="ff"><span>' + t('Om dig, og hvorfor du gerne vil have flere jobs', 'About you, and why you want more gigs') + '</span><textarea class="fin fta" id="xOm" data-1p-ignore data-lpignore="true" data-form-type="other" autocomplete="off" rows="4" maxlength="2000" placeholder="' + t('Fx hvad du spiller, hvor længe du har spillet, og hvad du gerne vil nå det næste år', 'E.g. what you play, how long you have been playing, and what you want to achieve in the next year') + '">' + esc(ex.om || '') + '</textarea></label>' +
         '<p class="ff"><span>' + t('Hvordan optræder du?', 'How do you perform?') + '</span></p><div class="fchips" role="group" aria-label="' + t('Hvordan optræder du?', 'How do you perform?') + '">' + ['Solo', 'Duo', 'Trio / band'].map(function (o) { return '<button type="button" class="fchip" data-v="' + o + '" aria-pressed="' + (crew.indexOf(o) > -1) + '">' + o + '</button>'; }).join('') + '</div>' +
-        '<p class="ferr" id="fErr" role="alert"></p><div class="fnav"><button type="button" class="fbtn" id="xSend">' + t('Færdiggør min ansøgning', 'Complete my application') + arrow + '</button>' + (k > 0 ? '<button type="button" class="fback" id="fBack">' + t('Tilbage', 'Back') + '</button>' : '') + '</div>';
+        '<p class="ferr" id="fErr" role="alert"></p><div class="fnav"><button type="button" class="fbtn" id="xSend">' + t('Færdiggør min ansøgning', 'Complete my application') + arrow + '</button>' + '<button type="button" class="fback" id="xSkip">' + t('Spring over', 'Skip') + '</button>' + (k > 0 ? '<button type="button" class="fback" id="fBack">' + t('Tilbage', 'Back') + '</button>' : '') + '</div>';
     } else {
       var v = S.a[st.id] || '';
       html = intro + head(kick, st.q, st.help, st.id === 'invest' ? investGoal() : '') + '<div class="fopts" role="radiogroup" aria-labelledby="fbmQ">' + st.opts.map(function (o, i) {
@@ -522,6 +522,14 @@
         S.final = true; persist(); ev('bk:field', { f: 'extra' });
         finish();
       });
+    });
+    // 19/12 2026 (Oskars ordre): sidste trin er valgfrit. 11 af 58 lukkede popup'en her og nåede aldrig tak-siden.
+    // "Spring over" gemmer det, der er udfyldt, og sender videre til tak-siden, også hvis gemningen fejler (svarene er gemt løbende).
+    $('#xSkip').addEventListener('click', function () {
+      sync();
+      var sk = $('#xSkip'), sd = $('#xSend'); sk.disabled = true; if (sd) sd.disabled = true;
+      var go = function () { S.final = true; persist(); ev('bk:field', { f: 'extra_skip' }); finish(); };
+      saveNow(false, { final: true }).then(go, go);
     });
   };
   // færdig: forsiden (live) -> tak-siden for ALLE. Konverteringen er allerede sendt ved bookingen, så tak-siden sender ikke igen.

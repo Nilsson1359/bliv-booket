@@ -175,3 +175,6 @@
   .fbm.wg .fwg{margin:0;border-radius:0}
   .fbm.wg .fwx{top:10px;right:10px}
 }
+
+/* 19/12 2026: "Spring over" på sidste trin. På mobil står knappen alene på første linje, links under */
+@media (max-width:640px){.fnav:has(#xSkip) .fbtn{flex:1 1 100%}}
