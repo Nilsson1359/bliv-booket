@@ -1307,8 +1307,54 @@ async function fbmLeadStageSweep(env, dry) {
   return res;
 }
 
+// Svarene -> GHL-kontaktfelterne. 19/12 2026: vores egne "Ansøgning: ..."-felter (spørgsmålene, om, score, reason) skrives
+// ALTID, også når kontakten fandtes. I widget-flowet (fra 17/11) opretter Oscars GHL-kalender kontakten, så 'ghlnew' er sjældent
+// sat, og platformen (der læser felterne) manglede svarene for de fleste bookede. Oscars gamle felter (instagram/hjemmeside/
+// optraeder) skrives kun på vores egen kontakt, eller hvor de er tomme i GHL (slås op først). Kaster ved fejl i PUT.
+async function fbmWriteFields(env, cid, ans, sc, ours) {
+  const F = FBM_APP, has = p => fbmFieldList([p]).length > 0;
+  const own = [...FBM_Q.map(k => [k, F.opts[k].includes(ans[k]) ? ans[k] : '']), ['score', sc.score || ''], ['reason', sc.reason || ''], ['om', str(ans.om, 2000)]].filter(has);
+  let osc = [['instagram', str(ans.instagram, 200)], ['hjemmeside', str(ans.hjemmeside, 200)], ['optraeder', fbmOptraeder(ans.optraeder)]].filter(has);
+  const kept = [];
+  if (!ours && osc.length) {
+    let c = null;   // kan kontakten ikke slås op, røres Oscars felter ikke
+    try { c = (await ghl(env, 'GET', `/contacts/${cid}`, '2021-07-28')).contact || null; } catch (e) { console.log('fbm felter opslag', e.message); }
+    const filled = id => { const f = ((c && c.customFields) || []).find(x => x && x.id === id), v = f ? (f.value ?? f.field_value) : '';
+      return Array.isArray(v) ? v.length > 0 : String(v ?? '').trim() !== ''; };
+    osc = osc.filter(([k]) => { const skip = !c || filled(F.fields[k]); if (skip) kept.push(k); return !skip; });
+  }
+  const pairs = [...own, ...osc];
+  if (pairs.length) await ghl(env, 'PUT', `/contacts/${cid}`, '2021-07-28', { customFields: fbmFieldList(pairs) });
+  return { written: pairs.map(([k]) => k), kept };
+}
+
+// Engangs-backfill 19/12 2026 (admin): svarene på GHL-kontakten for bookede ansøgere, hvis felter aldrig blev skrevet.
+// POST /admin/api/ghl-felter {dry?, lid?, after?, limit<=5, force?}. Højst 5 pr. kald og 400 ms mellem kontakterne (GHL rate limit);
+// scriptet kalder igen med next. Testleads (zz-test / example.com) springes over. Skriver kun felter, ingen tags/noter.
+async function fbmBackfillFields(env, b) {
+  if (!env.DB || !env.GHL_TOKEN) return { error: 'ingen DB/GHL' };
+  const lim = Math.max(1, Math.min(5, Number(b.limit) || 5)), after = Number(b.after) || 0, F = FBM_APP, rules = await fbmRules(env);
+  const rows = await all(env.DB, `SELECT * FROM leads WHERE page IN ${APP_PAGES_SQL} AND booked_start IS NOT NULL AND ghl_contact_id IS NOT NULL
+      AND lower(email) NOT LIKE 'zz-test%' AND lower(email) NOT LIKE '%example.com' ${b.lid ? 'AND id = ?' : 'AND booked_at > ?'} ORDER BY booked_at LIMIT ?`,
+    b.lid ? String(b.lid) : after, lim);
+  const out = [];
+  for (const l of rows) {
+    let ans = {}; try { ans = JSON.parse(l.answers_json || '{}'); } catch { }
+    const n = FBM_Q.filter(q => F.opts[q].includes(ans[q])).length, r = { lid: l.id, cid: l.ghl_contact_id, booked_at: l.booked_at, svar: n };
+    if (!n && !ans.om) { r.skip = 'ingen svar'; out.push(r); continue; }
+    const ours = String(l.notified_flags).includes('ghlnew,');
+    if (ours && /(^|,)ghl(fin|part),/.test(l.notified_flags) && !b.force) { r.skip = 'allerede skrevet (vores kontakt)'; out.push(r); continue; }
+    if (b.dry) { r.dry = true; out.push(r); continue; }
+    try { Object.assign(r, await fbmWriteFields(env, l.ghl_contact_id, ans, fbmScore(ans, rules), ours)); }
+    catch (e) { r.error = str(e.message, 200); }
+    out.push(r);
+    await new Promise(res => setTimeout(res, 400));
+  }
+  return { n: out.length, next: rows.length === lim && !b.lid ? rows[rows.length - 1].booked_at : null, rows: out };
+}
+
 // Spørgsmålene efter bookingen er færdige (partial=false) eller de forlod dem (partial=true, fra fbmSmsJob efter 15 min):
-// info-score i D1, svar i GHL-felter (kun på vores egen kontakt) + note med alt + Telegram. Idempotent via flag.
+// info-score i D1, svar i GHL-felter (fbmWriteFields) + note med alt + Telegram. Idempotent via flag.
 async function fbmFinalize(env, lid, partial) {
   const l = await env.DB.prepare('SELECT * FROM leads WHERE id = ?').bind(lid).first();
   if (!l || !l.booked_start) return;
@@ -1320,11 +1366,7 @@ async function fbmFinalize(env, lid, partial) {
   if (!(await claimFlag(env, lid, partial ? 'ghlpart' : 'ghlfin'))) return;
   const ours = String(l.notified_flags).includes('ghlnew,');
   const extra = [['Instagram', ans.instagram], ['Hjemmeside', ans.hjemmeside], ['Optræder', ans.optraeder]].filter(([, v]) => v);
-  if (ours) {
-    const customFields = fbmFieldList([...FBM_Q.map(k => [k, F.opts[k].includes(ans[k]) ? ans[k] : '']), ['score', sc.score || ''], ['reason', sc.reason || ''],
-      ['instagram', str(ans.instagram, 200)], ['hjemmeside', str(ans.hjemmeside, 200)], ['optraeder', fbmOptraeder(ans.optraeder)], ['om', str(ans.om, 2000)]]);
-    if (customFields.length) await ghl(env, 'PUT', `/contacts/${l.ghl_contact_id}`, '2021-07-28', { customFields }).catch(e => console.log('fbm felter', e.message));
-  }
+  const wf = await fbmWriteFields(env, l.ghl_contact_id, ans, sc, ours).catch(e => { console.log('fbm felter', e.message); return { written: [], kept: [] }; });
   // tags: fbm-sidste-trin-udfyldt / fbm-sidste-trin-mangler (+ info-score som før: fbm-score-a/b/c)
   await ghl(env, 'POST', `/contacts/${l.ghl_contact_id}/tags`, '2021-07-28', { tags: [partial ? 'fbm-sidste-trin-mangler' : 'fbm-sidste-trin-udfyldt', ...(sc.score ? ['fbm-score-' + sc.score.toLowerCase()] : [])] }).catch(() => {});
   if (!partial && String(l.notified_flags).includes('ghlpart,')) await ghl(env, 'DELETE', `/contacts/${l.ghl_contact_id}/tags`, '2021-07-28', { tags: ['fbm-sidste-trin-mangler'] }).catch(() => {});
@@ -1333,7 +1375,7 @@ async function fbmFinalize(env, lid, partial) {
     ...(en && ans._eur ? ['Svar i euro: ' + ans._eur, ''] : []),
     ...FBM_Q.filter(k => ans[k]).map(k => `${F.labels[k]}: ${ans[k]}`), ...extra.map(([k, v]) => `${k}: ${v}`),
     ...(ans.om ? ['', 'Om mig og hvorfor:', ans.om] : []),
-    ...(!ours ? ['', 'Kontakten fandtes i forvejen, så felterne er ikke ændret (svarene står kun her).'] : [])].join('\n');
+    ...(wf.kept.length ? ['', 'Kontakten havde allerede ' + wf.kept.join('/') + ' i GHL, så ' + (wf.kept.length > 1 ? 'de felter er' : 'det felt er') + ' ikke ændret (det nye svar står kun her).'] : [])].join('\n');
   await ghl(env, 'POST', `/contacts/${l.ghl_contact_id}/notes`, '2021-07-28', { body: note }).catch(e => console.log('fbm note', e.message));
 }
 // Meta CAPI fra serveren (samme felter som /api/conv)
@@ -1951,6 +1993,7 @@ export default {
         if (p === '/admin/api/leads') return await adminApi(env, ctx, url, leadsJSON, COST.leads, 30);
         if (p === '/admin/api/form' && request.method === 'GET') return json(await fbmFormAdmin(env, url));
         if (p === '/admin/api/form' && request.method === 'POST') return await fbmFormSave(request, env);
+        if (p === '/admin/api/ghl-felter' && request.method === 'POST') { const { b, err } = await readJSON(request); if (err) return err; return json(await fbmBackfillFields(env, b || {})); }
         if (p === '/admin/api/sales' && request.method === 'GET') return json(await salesJSON(env, url));
         if (p.startsWith('/admin/api/sales/') && request.method === 'POST') return await salesPost(request, env, p);
         return json({ error: 'not found' }, 404);
