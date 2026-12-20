@@ -1106,11 +1106,14 @@ async function fbmWidgetClaim(env, lead, ev, trk, c, unsure, later) {
   // idx_leads_booked (unik booked_start) stammer fra vores egen kalender. Har et andet lead samme starttid (fx en aflyst aftale),
   // gemmes vores nogle ms senere (usynligt), så en rigtig booking aldrig afvises af den grund.
   for (let k = 0; k < 30; k++) {
+    // 'convwait' (Meta venter på cover-svaret) sættes i samme UPDATE, så et svar, der lander før rest() kører, sendes med det
+    // samme fra handleLead (review 20/12, før: først af cronen 10-15 min senere)
     const r = await env.DB.prepare(`UPDATE leads SET booked_start = ?1, booked_end = ?2, booked_at = ?3, updated_ts = ?3, done = 1, booked_ip = ?4, ghl_appt_id = ?5,
-        notified_flags = CASE WHEN ghl_contact_id IS NOT NULL AND ghl_contact_id <> ?6 THEN replace(notified_flags, 'ghlnew,', '') ELSE notified_flags END,
+        notified_flags = (CASE WHEN ghl_contact_id IS NOT NULL AND ghl_contact_id <> ?6 THEN replace(notified_flags, 'ghlnew,', '') ELSE notified_flags END)
+          || CASE WHEN ?9 = 1 AND instr(notified_flags, 'convwait,') = 0 THEN 'convwait,' ELSE '' END,
         ghl_contact_id = ?6, meet_url = ?7
         WHERE id = ?8 AND booked_start IS NULL AND NOT EXISTS (SELECT 1 FROM leads o WHERE o.ghl_appt_id = ?5)`)
-      .bind(ev.start + k, endMs + k, now, trk.ip || '', ev.id, ev.contactId, meet, lead.id).run().then(x => x, e => ({ err: String(e && e.message || e) }));
+      .bind(ev.start + k, endMs + k, now, trk.ip || '', ev.id, ev.contactId, meet, lead.id, fbmLive(env) && trk.track ? 1 : 0).run().then(x => x, e => ({ err: String(e && e.message || e) }));
     if (r.err && /UNIQUE/i.test(r.err)) continue;
     if (r.err) throw new Error(r.err);
     claimed = (r.meta && r.meta.changes) === 1;
@@ -1145,7 +1148,15 @@ async function fbmWidgetClaim(env, lead, ev, trk, c, unsure, later) {
       await ghl(env, 'PUT', `/contacts/${cid}`, '2021-07-28', { firstName: parts[0], lastName: restName }).catch(e => console.log('fbm navn', e.message));
   } catch (e) { console.log('fbm widget kontakt', String(e && e.message || e)); }
   l = await env.DB.prepare('SELECT * FROM leads WHERE id = ?').bind(lid).first();
-  const rest = async () => {
+  const rest = async () => { try { await rest0(); } finally { await claimFlag(env, lid, 'claimdone').catch(() => {}); } await ownAfter(); };
+  // kun egen musik: aflysningen køres først, når rest0() er færdig ('claimdone'), og ud fra leadet læst frisk (review 20/12, artist-1)
+  const ownAfter = async () => {
+    const lf = await env.DB.prepare('SELECT * FROM leads WHERE id = ?').bind(lid).first();
+    if (lf && fbmConvState(lf) === 'egen') await fbmCancelOwn(env, lid).catch(e => console.log('fbm egen musik', String(e && e.message || e)));
+  };
+  const rest0 = async () => {
+    // leadet læses frisk: cover-svaret kan være kommet efter claim (review 20/12)
+    l = await env.DB.prepare('SELECT * FROM leads WHERE id = ?').bind(lid).first() || l;
     // 2) Meta CAPI: kun fra forsiden (track) og kun når formen er live. Samme event_id'er som pixel'en = ingen dobbelttælling.
     //    Kontaktdata (hashes i capiSend) kommer fra GHL-kontakten; fbp/fbc/IP/browser/adresse fra sessionen.
     //    Artist-filteret (20/12 2026): sendes, så snart cover-spørgsmålet er besvaret (se fbmConvState), ellers af cronen
@@ -1156,6 +1167,11 @@ async function fbmWidgetClaim(env, lead, ev, trk, c, unsure, later) {
       // statistik i /admin: 'booked' på besøgets session (også når browseren blev lukket før den nåede at melde det)
       if (l.sid) await env.DB.prepare(`INSERT INTO events (ts, type, vid, sid, pv, path) VALUES (?, 'booked', ?, ?, ?, '/')`).bind(Date.now(), l.vid || '', l.sid, 'srv-' + lid.slice(0, 30)).run().catch(() => {});
     }
+    // kun egen musik valgt (også mens rest kørte): ingen kvalificeret-tags, intet "Møde Booket" og ingen booket-note; aflysningen
+    // (ownAfter) flytter kortet til "Ikke kvalificeret" bagefter
+    const own = () => env.DB.prepare('SELECT answers_json, notified_flags FROM leads WHERE id = ?').bind(lid).first()
+      .then(x => !!x && (fbmConvState(x) === 'egen' || fbmHas(x, 'egenvalg') && !fbmHas(x, 'egenfortrudt')), () => false);
+    if (!(await own())) {
     // 3) GHL: alle er kvalificerede (tags som før + fbm-ghl-kalender), opportunity i "Møde Booket", note
     await ghl(env, 'POST', `/contacts/${cid}/tags`, '2021-07-28', { tags: [...fbmTags(l), 'fbm-kvalificeret', 'fbm-booket', 'fbm-ghl-kalender'] }).catch(e => console.log('fbm tags', e.message));
     await fbmOpp(env, l, cid, F.stageQ);
@@ -1166,10 +1182,10 @@ async function fbmWidgetClaim(env, lead, ev, trk, c, unsure, later) {
       ...(!isOurs ? ['', 'Kontakten fandtes i forvejen, så felterne er ikke ændret herfra.'] : []),
       ...([src.utm_source, src.utm_campaign, src.utm_content].some(Boolean) ? ['', 'Kilde: ' + [src.utm_source, src.utm_campaign, src.utm_content].filter(Boolean).join(' / ')] : [])].join('\n');
     await ghl(env, 'POST', `/contacts/${cid}/notes`, '2021-07-28', { body: note }).catch(e => console.log('ghl note fejl', e.message));
+    }
     // 4) Telegram (kun live; usikre koblinger meldes altid) + spørgsmål, der blev færdige, før bookingen var bekræftet
     if ((tgOn(env, l.page) || unsure) && await claimFlag(env, lid, 'booked')) await tgSend(env, leadText(unsure ? '📅 Booket (GHL-kalenderen) ⚠️ usikker kobling til besøget, tjek i admin' : '📅 Booket (GHL-kalenderen)', l));
     if (String(l.notified_flags).includes('finpend,') && await claimFlag(env, lid, 'fin')) await fbmFinalize(env, lid, false);
-    if (fbmConvState(l) === 'egen') await fbmCancelOwn(env, lid).catch(e => console.log('fbm egen musik', String(e && e.message || e)));
   };
   await later(() => rest().catch(e => console.log('fbm widget efterarbejde', String(e && e.message || e))));
   return true;
@@ -1198,7 +1214,7 @@ async function fbmSendConv(env, lid) {
   const l = await env.DB.prepare('SELECT * FROM leads WHERE id = ?').bind(lid).first();
   if (!l || !l.booked_start || l.page !== 'ansoegning' || !fbmLive(env)) return false;
   if (!fbmHas(l, 'convwait') || fbmHas(l, 'capi')) return false;
-  if (FBM_META_SKIP_KUN_EGEN && (fbmConvState(l) === 'egen' || fbmHas(l, 'egenvalg') || fbmHas(l, 'egenmusik'))) return false;
+  if (FBM_META_SKIP_KUN_EGEN && (fbmConvState(l) === 'egen' || (fbmHas(l, 'egenvalg') && !fbmHas(l, 'egenfortrudt')) || fbmHas(l, 'egenmusik'))) return false;
   const trk = fbmTrkOf(l);
   if (!trk.track || !(await claimFlag(env, lid, 'capi'))) return false;
   const base = { url: trk.url || 'https://fuldtbooketmusiker.dk/', ip: trk.ip, ua: trk.ua, fbp: trk.fbp, fbc: trk.fbc, name: l.name, em: l.email, ph: l.phone, country: 'dk' };
@@ -1231,9 +1247,15 @@ async function fbmOwnJob(env) {
   if (!env.DB) return { skipped: true };
   const now = Date.now(), res = { done: 0, waiting: 0, stuck: 0 };
   const rows = await all(env.DB, `SELECT * FROM leads WHERE page = 'ansoegning' AND created_ts > ? AND instr(notified_flags, 'egenvalg,') > 0
-      AND instr(notified_flags, 'egenok,') = 0 AND instr(notified_flags, 'egenmanuel,') = 0
+      AND instr(notified_flags, 'egenok,') = 0 AND instr(notified_flags, 'egenmanuel,') = 0 AND instr(notified_flags, 'egenfortrudt,') = 0
       AND (booked_start IS NOT NULL OR instr(notified_flags, 'egenvent,') = 0) ORDER BY created_ts LIMIT 5`, now - 3 * 86400000);
   for (const l of rows) {
+    // valgte om (svaret er ikke længere "kun egen musik", og aflysningen er ikke startet): ud af køen, og Oscar får besked
+    // (review 20/12, artist-2: før stod rækken i køen i 3 døgn og blokerede CAPI og SMS for evigt)
+    if (fbmConvState(l) !== 'egen' && !fbmHas(l, 'egenmusik')) {
+      if (await claimFlag(env, l.id, 'egenfortrudt')) { res.changed = (res.changed || 0) + 1; await tgSend(env, leadText('↩️ Valgte først "kun egen musik", men har ændret svaret. Mødet står. Tjek svaret', l)).catch(() => {}); }
+      continue;
+    }
     if (fbmHas(l, 'egenmusik')) {   // forsøget er i gang eller døde: efter 5 min uden resultat -> Oscar
       const m = /egents(\d+),/.exec(l.notified_flags || ''), t = m ? +m[1] : 0;
       if (now - t > 5 * 60000 && await claimFlag(env, l.id, 'egenmanuel')) { res.stuck++; await tgSend(env, leadText('⚠️ Kun egen musik: den automatiske aflysning blev ikke bekræftet. Tjek og aflys i GHL', l)).catch(() => {}); }
@@ -1252,6 +1274,7 @@ async function fbmOwnJob(env) {
 // ('kobstaerk') OG aftalen (hentet frisk i GHL) hører til leadets kontakt i widget-kalenderen OG kontaktens mail er sessionens
 // bekræftede mail. Ellers ingen aflysning og ingen ændring i GHL: Oscar får besked og aflyser selv ('egenmanuel').
 // Kaster ikke; -> {ok} | {pending} (bookingen ikke bekræftet endnu) | {manual} | {error}. Flag: egenmusik (forsøg) + egents<ms>, egenok.
+const FBM_CLAIM_WAIT = 2 * 60000;
 async function fbmCancelOwn(env, lid) {
   const l = await env.DB.prepare('SELECT * FROM leads WHERE id = ?').bind(lid).first();
   if (!l || l.page !== 'ansoegning' || fbmConvState(l) !== 'egen') return { ok: false, error: 'bad state' };
@@ -1259,6 +1282,8 @@ async function fbmCancelOwn(env, lid) {
   if (fbmHas(l, 'egenmanuel')) return { ok: false, manual: true, already: true };
   if (fbmHas(l, 'egenmusik')) return { ok: false, pending: true };   // et andet kald er i gang (cronen tjekker efter 5 min)
   if (!l.booked_start || !l.ghl_appt_id || !l.ghl_contact_id) return { ok: false, pending: true };
+  // bookingens efterarbejde (rest i fbmWidgetClaim) skal være færdigt først, ellers kan dets "Møde Booket" lande efter aflysningen
+  if (!fbmHas(l, 'claimdone') && l.booked_at && Date.now() - l.booked_at < FBM_CLAIM_WAIT) return { ok: false, pending: true };
   if (!env.GHL_TOKEN) return { ok: false, error: 'not configured' };
   const manual = async why => {
     if (!(await claimFlag(env, lid, 'egenmanuel'))) return { ok: false, manual: true, already: true };
@@ -1567,12 +1592,13 @@ async function fbmSmsJob(env) {
   const cfg = await fbmSmsCfg(env), now = Date.now(), res = { sent: 0, replies: 0, partial: 0 };
   // 0) booket, men spørgsmålene efter bookingen ikke gjort færdige efter 15 min: det, de nåede at svare, lægges på GHL-kontakten
   const part = await all(env.DB, `SELECT id FROM leads WHERE page IN ${APP_PAGES_SQL} AND booked_at IS NOT NULL AND booked_at <= ? AND booked_at >= ?
-      AND ghl_contact_id IS NOT NULL AND instr(notified_flags, 'fin,') = 0 AND instr(notified_flags, 'ghlpart,') = 0 ORDER BY booked_at LIMIT 5`, now - FBM_SMS_AFTER, now - 86400000);
+      AND ghl_contact_id IS NOT NULL AND instr(notified_flags, 'fin,') = 0 AND instr(notified_flags, 'ghlpart,') = 0
+      AND (instr(notified_flags, 'egenvalg,') = 0 OR instr(notified_flags, 'egenfortrudt,') > 0) ORDER BY booked_at LIMIT 5`, now - FBM_SMS_AFTER, now - 86400000);
   for (const r of part) { await fbmFinalize(env, r.id, true).catch(e => console.log('fbm delvis', String(e && e.message || e))); res.partial++; }
   // 1) send (kun når formen er live)
   if (cfg.on && fbmLive(env)) {
     const due = await all(env.DB, `SELECT * FROM leads WHERE page IN ${APP_PAGES_SQL} AND booked_at IS NOT NULL AND booked_at <= ? AND booked_at >= ?
-        AND booked_start > ? AND ghl_contact_id IS NOT NULL AND phone <> '' AND instr(notified_flags, 'sms15,') = 0 AND instr(notified_flags, 'egenmusik,') = 0 AND instr(notified_flags, 'egenvalg,') = 0 ORDER BY booked_at LIMIT 5`, now - FBM_SMS_AFTER, now - 86400000, now);
+        AND booked_start > ? AND ghl_contact_id IS NOT NULL AND phone <> '' AND instr(notified_flags, 'sms15,') = 0 AND instr(notified_flags, 'egenmusik,') = 0 AND (instr(notified_flags, 'egenvalg,') = 0 OR instr(notified_flags, 'egenfortrudt,') > 0) ORDER BY booked_at LIMIT 5`, now - FBM_SMS_AFTER, now - 86400000, now);
     for (const l of due) {
       let a = {}; try { a = JSON.parse(l.answers_json || '{}'); } catch { }
       if (!(await claimFlag(env, l.id, 'sms15'))) continue;                // én gang pr. lead, også hvis noget fejler

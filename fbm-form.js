@@ -54,7 +54,9 @@
   // Oskar 20/12: Meta så snart cover er besvaret, uanset svaret. Undtagelse (samme konstant som FBM_META_SKIP_KUN_EGEN i worker.js):
   // "kun eget materiale" tæller først ved "fortsæt"; vælger de intet, sender serveren efter 10 min; "kun egen musik" aldrig.
   var META_SKIP_KUN_EGEN = true;
-  var convOk = function () { return !WIDGET || !!(S.a.cover && (S.a.cover !== OWN || S.a.cover_valg === 'fortsaet' || !META_SKIP_KUN_EGEN)); };
+  // review 20/12: når "kun egen musik" er sendt (S.egenSendt), tæller bookingen aldrig i annoncerne fra browseren, heller ikke hvis
+  // svaret bagefter ændres (aflysningen er i gang eller gennemført på serveren)
+  var convOk = function () { return !WIDGET || (!S.egenSendt && !!(S.a.cover && (S.a.cover !== OWN || S.a.cover_valg === 'fortsaet' || !META_SKIP_KUN_EGEN))); };
   // engelsk: spørgsmål/hjælp/labels fra .en; værdien der gemmes (data-v) er altid den danske
   if (EN) QS.forEach(function (st) { if (st.en) { st.q = st.en.q; st.help = st.en.help || ''; } });
   var label = function (st, k) { return EN && st.en && st.en.opts ? st.en.opts[k] : st.opts[k]; };
@@ -560,7 +562,14 @@
       '<p class="ferr" id="fErr" role="alert"></p><div class="fnav"><button type="button" class="fback" id="fBack">Tilbage</button></div></div>';
     B.scrollTop = 0;
     var bt = $$('.fo', B);
-    $('#fBack', B).addEventListener('click', function () { S.gate = false; S.q = 0; persist(); renderQ(); });
+    var lock = function () {
+      bt[1].setAttribute('aria-checked', 'true'); bt.forEach(function (x) { x.disabled = true; });
+      var bk = $('#fBack', B); if (bk) bk.disabled = true;
+      bt[1].querySelector('span').innerHTML = '<i class="fspin" aria-hidden="true"></i>Aflyser samtalen';
+    };
+    $('#fBack', B).addEventListener('click', function () { if (S.egenSendt) return; S.gate = false; S.q = 0; persist(); renderQ(); });
+    // genindlæst, mens aflysningen kørte: samme spinner, ingen aktive knapper, og serveren spørges igen (review 20/12, artist-2)
+    if (S.egenSendt) { lock(); if (!polling) cancelOwn(0); return; }
     bt[0].addEventListener('click', function () {
       bt[0].setAttribute('aria-checked', 'true');
       S.a.cover_valg = 'fortsaet'; S.gate = false; S.q = 1; ev('bk:field', { f: 'cover_fortsaet' });
@@ -568,9 +577,8 @@
       saveSoon(); setTimeout(renderQ, 240);
     });
     bt[1].addEventListener('click', function () {
-      bt[1].setAttribute('aria-checked', 'true'); bt.forEach(function (x) { x.disabled = true; });
-      bt[1].querySelector('span').innerHTML = '<i class="fspin" aria-hidden="true"></i>Aflyser samtalen';
-      S.a.cover_valg = 'kun_egen'; ev('bk:field', { f: 'cover_kun_egen' });
+      lock();
+      S.a.cover_valg = 'kun_egen'; S.egenSendt = true; persist(); ev('bk:field', { f: 'cover_kun_egen' });
       var go = function () { cancelOwn(0); };   // serveren gemmer selv valget holdbart, så aflysningen sendes, også hvis gemningen fejlede
       saveNow(false).then(go, go);
       if (!META_SKIP_KUN_EGEN && S.booked && S.booked.start) fireConv();
@@ -584,8 +592,10 @@
   };
   // aflysningen: serveren venter på, at bookingen er bekræftet (202). Er den ikke bekræftet efter ca. 1 min, aflyser serveren
   // den selv, når den bekræftes (fbmWidgetClaim), så beskeden vises alligevel. Fejler aflysningen i GHL, får Oscar besked.
+  var polling = false;
   var cancelOwn = function (n) {
-    var done = function (st) { S.cancelled = st; S.gate = false; persist(); renderCancelled(); };
+    polling = true;
+    var done = function (st) { polling = false; S.cancelled = st; S.gate = false; persist(); renderCancelled(); };
     fetch('/api/egen-musik', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ lid: S.lid }), keepalive: true })
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (x) { return { s: r.status, x: x }; }); })
       .then(function (r) {
