@@ -51,7 +51,10 @@
   // svarer de slet ikke, sender serveren den 10 min efter bookingen (samme event_id'er, så Meta tæller den én gang).
   var OWN = 'Kun mit eget materiale';
   if (WIDGET) QS.unshift(QS.splice(QS.map(function (x) { return x.id; }).indexOf('cover'), 1)[0]);
-  var convOk = function () { return !WIDGET || !!(S.a.cover && (S.a.cover !== OWN || S.a.cover_valg === 'fortsaet')); };
+  // Oskar 20/12: Meta så snart cover er besvaret, uanset svaret. Undtagelse (samme konstant som FBM_META_SKIP_KUN_EGEN i worker.js):
+  // "kun eget materiale" tæller først ved "fortsæt"; vælger de intet, sender serveren efter 10 min; "kun egen musik" aldrig.
+  var META_SKIP_KUN_EGEN = true;
+  var convOk = function () { return !WIDGET || !!(S.a.cover && (S.a.cover !== OWN || S.a.cover_valg === 'fortsaet' || !META_SKIP_KUN_EGEN)); };
   // engelsk: spørgsmål/hjælp/labels fra .en; værdien der gemmes (data-v) er altid den danske
   if (EN) QS.forEach(function (st) { if (st.en) { st.q = st.en.q; st.help = st.en.help || ''; } });
   var label = function (st, k) { return EN && st.en && st.en.opts ? st.en.opts[k] : st.opts[k]; };
@@ -568,7 +571,9 @@
       bt[1].setAttribute('aria-checked', 'true'); bt.forEach(function (x) { x.disabled = true; });
       bt[1].querySelector('span').innerHTML = '<i class="fspin" aria-hidden="true"></i>Aflyser samtalen';
       S.a.cover_valg = 'kun_egen'; ev('bk:field', { f: 'cover_kun_egen' });
-      saveNow(false).then(function () { cancelOwn(0); });
+      var go = function () { cancelOwn(0); };   // serveren gemmer selv valget holdbart, så aflysningen sendes, også hvis gemningen fejlede
+      saveNow(false).then(go, go);
+      if (!META_SKIP_KUN_EGEN && S.booked && S.booked.start) fireConv();
     });
     B.onkeydown = function (e) {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
@@ -586,7 +591,7 @@
       .then(function (r) {
         if (r.x && r.x.ok) return done('ok');
         if (r.s === 202 && n < 12) return setTimeout(function () { cancelOwn(n + 1); }, 5000);
-        done(r.s === 202 ? 'ok' : 'fejl');
+        done('fejl');   // ikke bekræftet (endnu): serveren gennemfører det eller giver Oscar besked
       })
       .catch(function () { if (n < 12) setTimeout(function () { cancelOwn(n + 1); }, 5000); else done('fejl'); });
   };

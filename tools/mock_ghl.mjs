@@ -56,6 +56,14 @@ http.createServer((req, res) => {
     if (req.method === 'POST' && g === '/opportunities/' && b && b.contactId === 'existing-contact-1') return json(res, 400, { message: 'Can not create duplicate opportunity for the contact.', error: 'OPPORTUNITY_NO_DUPLICATE' });
     if (req.method === 'POST' && /^\/opportunities\/(upsert)?$/.test(g)) return json(res, 200, { opportunity: { id: 'mock-opp-' + (++n) } });
     if (req.method === 'POST' && g === '/calendars/events/appointments') return json(res, 201, { id: 'mock-appt-' + (++n), address: 'https://meet.google.com/abc-defg-hij' });
+    // artist-filteret (20/12 2026): widget-aftaler kan hentes og aflyses; POST /ghl/__contact {id, ...} retter en kontakt (fx mailen)
+    if ((m = g.match(/^\/calendars\/events\/appointments\/([^/]+)$/)) && events.some(e => e.id === m[1])) {
+      const e = events.find(x => x.id === m[1]);
+      if (req.method === 'PUT' && e.failPut) return json(res, 500, { message: 'mock: aflysning fejlede' });
+      if (req.method === 'PUT') { Object.assign(e, b || {}); return json(res, 200, { ...e }); }
+      if (req.method === 'GET') return json(res, 200, { appointment: { ...e } });
+    }
+    if (req.method === 'POST' && g === '/__contact') { const c = contacts.get(b.id) || { id: b.id }; contacts.set(b.id, { ...c, ...b }); return json(res, 200, contacts.get(b.id)); }
     if (req.method === 'GET' && g.startsWith('/calendars/events/appointments/')) return json(res, 200, { appointment: { address: 'https://meet.google.com/abc-defg-hij' } });
     if (/^\/contacts\/[^/]+(\/(tags|notes))?$/.test(g)) return json(res, 200, { ok: true });
     if (g.startsWith('/conversations')) return json(res, 200, { conversations: [], messages: [] });
