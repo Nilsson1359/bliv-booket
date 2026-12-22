@@ -39,12 +39,12 @@ def video(fil, navn, preload):
 def anmeldelse(a, lang):
     c = lang and a['clamp']
     mere = '<button class="r-more" type="button" aria-expanded="false">Læs hele</button>' if c else ''
-    return (f'<article class="tcard{" clamp" if c else ""}"><p class="ttitle">{e(a["titel"], False)}</p><p class="ttext">{e(a["tekst"], False)}</p>{mere}'
-            f'<p class="twho"><b>{e(a["navn"], False)}</b><span>{a["stjerner"]} stjerner · {a["dato"]}</span></p></article>')
+    return (f'<article class="tcard{" clamp" if c else ""}"><span class="tpstars" role="img" aria-label="{a["stjerner"]} ud af 5 stjerner">{STJERNE * a["stjerner"]}</span><p class="ttitle">{e(a["titel"], False)}</p><p class="ttext">{e(a["tekst"], False)}</p>{mere}'
+            f'<p class="twho"><b>{e(a["navn"], False)}</b><span>{a["dato"]}</span></p></article>')
 
 
 ANM = json.loads(rd(P / 'anmeldelser.json'))
-UDVALG = [next(a for a in ANM if a['navn'] == n) for n in ('Laura Norup Tolmer', 'Benjamin Henriksen', 'MD')]
+UDVALG = [next(a for a in ANM if a['navn'] == n) for n in ('Camilla Vive Holmgren Vigsø', 'Laura Norup Tolmer', 'Heidi', 'Benjamin Henriksen', 'Henrik Rasmussen', 'Emma')]
 CASES = json.loads(rd(P / 'cases.json'))
 
 KEVINVIDEO = ('<div class="kv" data-hls="/media/kevin2/master.m3u8"><button type="button" aria-label="Afspil interviewet med Kevin">'
@@ -54,18 +54,26 @@ KEVINVIDEO = ('<div class="kv" data-hls="/media/kevin2/master.m3u8"><button type
 TAL = '''<dl class="tal"><div><dt>For et job, da han startede</dt><dd>4-5.000&nbsp;kr.</dd></div><div><dt>For hans første bryllup gennem systemet, 7&#8209;8&nbsp;timers spil</dt><dd>25.000 kr.</dd></div></dl>'''
 STJERNER = '<span class="tpstars" role="img" aria-label="4,5 ud af 5 stjerner">' + STJERNE * 4 + '<span class="halv">' + STJERNE + '</span></span>'
 
-KEVIN_OG_ANMELDELSER = f'''<div class="tk-proof">
+KEVIN = f'''<div class="tk-proof">
       <div class="tk-kv" id="kevin">{KEVINVIDEO}<p class="kv-cap">Kevin, musiker. 17 minutter, ikke klippet.</p></div>
       {TAL}
       <p class="tk-kline">Det eneste Kevin selv skulle: en dag i studiet. Kunderne ringede vi op, og han skulle bare møde op og spille.</p>
       <p class="tk-disc">Tallene er Kevins egne og ikke et løfte om, hvad du kommer til at tjene. Resultater afhænger af din indsats og dit marked.</p>
-      <p class="tk-tp">{STJERNER}<span>Det skriver Oscars kunder på Trustpilot: <b>4,5 ud af 5</b> fra 14 anmeldelser</span></p>
-      <div class="tk-revs">{''.join(anmeldelse(a, False) for a in UDVALG)}</div>
-      <a class="lnk" href="/resultater#anmeldelser">Se flere anmeldelser {PIL}</a>
     </div>'''
 
+# anmeldelserne har deres eget afsnit højt på /tak og /samlet (Oskar 22/12: "tak-siden mangler reviews")
+ANMAFSNIT = f'''<section class="lys tk-anm" id="anmeldelser"><div class="wrap">
+  <div class="delt">
+    <h2>Det siger folk, der har booket Oscar</h2>
+    <div><p class="lead">Oscar lever selv af at spille og bruger det samme system, som du hører om på samtalen.</p>
+    <p class="tk-tp">{STJERNER}<span><b>4,5 ud af 5</b> på Trustpilot fra 14 anmeldelser</span></p></div>
+  </div>
+  <div class="tk-revs">{''.join(anmeldelse(a, True) for a in UDVALG)}</div>
+  <a class="lnk" href="/resultater#anmeldelser">Læs alle anmeldelserne {PIL}</a>
+</div></section>'''
+
 VIDEOKORT = '\n'.join(f'''      <button class="vcard" id="{i}" type="button" data-modal="{i}" aria-haspopup="dialog">
-        <span class="vthumb"><img src="/precall/img/{f}.jpg" alt="" width="720" height="1280" loading="lazy" decoding="async"><span class="vplay" aria-hidden="true">{SPIL}</span></span>
+        <span class="vthumb"><img src="/precall/img/{f}.jpg" alt="" width="1200" height="900" loading="lazy" decoding="async"><span class="vplay" aria-hidden="true">{SPIL}</span></span>
         <span class="vmeta"><span class="vtit">{e(s)}</span><span class="vsub">{e(u)}</span><span class="vlen">{l}</span></span>
       </button>''' for i, f, l, s, u in VIDEOER)
 
@@ -159,7 +167,7 @@ NAVN = {'inden-samtalen': 'faq'}   # sidens navn over for platformen (POST /pc/<
 BLOKKE = {
     'TOP': top(), 'TOP_RESULTATER': top('<a class="btn ghost sm" data-sms data-uden="aflyst forbi bekr" href="sms:+4552516837?&amp;body=JA">Svar JA</a>'),
     'TOP_INDEN': top('<a class="btn ghost sm" data-uden="aflyst forbi bekr" href="#bekraeft">Bekræft samtalen</a>'),
-    'TAKVIDEO': video('tak-video', 'Oscar: det er mig, du taler med', 'metadata'), 'KEVINVIDEO': KEVINVIDEO, 'TAL': TAL, 'STJERNER': STJERNER, 'KEVIN_OG_ANMELDELSER': KEVIN_OG_ANMELDELSER,
+    'TAKVIDEO': video('tak-video', 'Oscar: det er mig, du taler med', 'metadata') + f'<button class="h-play" type="button" aria-label="Afspil Oscars video, 2 minutter">{SPIL}</button>', 'KEVINVIDEO': KEVINVIDEO, 'TAL': TAL, 'STJERNER': STJERNER, 'KEVIN': KEVIN, 'ANMAFSNIT': ANMAFSNIT,
     'ANMELDELSER': '\n'.join(anmeldelse(a, True) for a in ANM), 'VIDEOKORT': VIDEOKORT, 'MODAL': MODAL, 'BEKRAEFT': BEKRAEFT, 'AFLYST': AFLYST, 'FORBI': FORBI, 'CASES': cases(),
 }
 FORBUDT = re.compile(r'PLADSHOLDER|TJEK MED|ph-tag|pv-bar|Preview|ikke live|edit\.js|nav\.js|\{\{|\}\}|\[(?:Ugedag|Dato|Klokkeslæt|Mødelink|Fornavn)|200\.000|[—–]')

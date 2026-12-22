@@ -133,6 +133,16 @@
   }
 
   // ── Kevins interview: HLS, indlæses først ved klik (samme kilde og hls.js som forsiden) ──
+  // Oscars video øverst: den store knap starter den; så snart den spiller, overtager videoens egne knapper
+  $$('.h-video').forEach(function (box) {
+    var v = $('video', box), b = $('.h-play', box); if (!v || !b) return;
+    v.controls = false;
+    var frem = function () { box.classList.add('spiller'); v.controls = true; };
+    b.addEventListener('click', function () { frem(); v.focus(); var p = v.play(); if (p && p.catch) p.catch(function () { }); });
+    v.addEventListener('click', function () { if (!v.controls) b.click(); });
+    v.addEventListener('play', frem);
+  });
+
   $$('[data-hls]').forEach(function (box) {
     var b = $('button', box), src = box.getAttribute('data-hls');
     b.addEventListener('click', function () {
