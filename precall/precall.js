@@ -15,7 +15,7 @@
   var TITEL = 'Strategisamtale med Oscar';
 
   // ── personlige oplysninger ──
-  var D = { navn: '', start: 0, min: 30, meet: '', bekr: false, aflyst: false, holdt: false };
+  var D = { navn: '', start: 0, min: 30, meet: '', bekr: false, aflyst: false, flyt: false, holdt: false };
   var fmt = function (o) { return new Intl.DateTimeFormat('da-DK', Object.assign({ timeZone: 'Europe/Copenhagen' }, o)); };
   var felter = function () {
     var d = new Date(D.start), dag = fmt({ weekday: 'long' }).format(d);
@@ -27,7 +27,7 @@
   };
   var vis = function () {
     var forbi = !D.aflyst && (D.holdt || (!!D.start && D.start + D.min * 60000 < Date.now())), ok = !D.aflyst && !forbi;
-    var har = { tid: !!D.start && ok, meet: !!D.meet && ok, bekr: D.bekr, aflyst: D.aflyst, forbi: forbi };
+    var har = { tid: !!D.start && ok, meet: !!D.meet && ok, bekr: D.bekr, aflyst: D.aflyst, flyt: D.flyt, forbi: forbi };
     har.cal = har.tid;
     $$('[data-har]').forEach(function (e) { e.hidden = !har[e.getAttribute('data-har')]; });
     $$('[data-uden]').forEach(function (e) { e.hidden = e.getAttribute('data-uden').split(' ').some(function (k) { return har[k]; }); });
@@ -55,22 +55,32 @@
     u.searchParams.set('m', token); a.href = u.pathname + u.search + u.hash;
   });
 
+  var synlig = function (f) {
+    var g = function () { if (document.visibilityState !== 'visible') return; document.removeEventListener('visibilitychange', g); f(); };
+    document.addEventListener('visibilitychange', g); g();
+  };
+  var set = function (side) {
+    try { return fetch(PC + token + '/set', { method: 'POST', credentials: 'omit', referrerPolicy: 'no-referrer', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ side: side }), keepalive: true }).then(function (r) { return r.ok; }, function () { return false; }); } catch (e) { return Promise.resolve(false); }
+  };
+  // lige efter bookingen har /tak intet token. Browseren husker mødets starttid (intet andet), og næste gang en side åbnes med det
+  // personlige link til netop det møde, meldes /tak som set. Passer tiden ikke, sker der ingenting
+  var SET_TAK = 'fbm-tak-set-v1';
+
   if (token) {
     fetch(PC + token, { credentials: 'omit', referrerPolicy: 'no-referrer' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (x) {
       if (!x) return;
       var s = Number(x.start) || 0, st = String(x.status || '');
       D.start = s > 1e12 ? s : s * 1000; D.min = Number(x.min) > 0 ? Number(x.min) : 30;
       D.navn = String(x.fornavn || '').trim().slice(0, 40); D.meet = MEET.test(x.meet || '') ? x.meet : '';
-      D.aflyst = /aflys|cancel/i.test(st); D.holdt = /afholdt/i.test(st); D.bekr = !D.aflyst && /bekr|confirm/i.test(st);
+      D.aflyst = /aflys|cancel/i.test(st); D.holdt = /afholdt/i.test(st);
+      D.flyt = D.aflyst && x.flyt === true;   // leadet aflyste selv og må vælge en ny tid (platformen afgør det)
+      if (D.flyt) $$('[data-flyt]').forEach(function (a) { a.href = PC + token + '/flyt'; });
+      D.bekr = !D.aflyst && /bekr|confirm/i.test(st);
       vis(); tjek(); document.documentElement.setAttribute('data-pc', 'ok');
+      if (D.start && store(SET_TAK) === String(D.start)) (SIDE === 'tak' ? Promise.resolve(true) : set('tak')).then(function (ok) { if (ok) try { localStorage.removeItem(SET_TAK); } catch (e) { } });
     }).catch(function () { });
     // "set" meldes først, når siden faktisk er synlig (ikke ved forhåndsindlæsning)
-    var meld = function () {
-      if (document.visibilityState !== 'visible') return;
-      document.removeEventListener('visibilitychange', meld);
-      try { fetch(PC + token + '/set', { method: 'POST', credentials: 'omit', referrerPolicy: 'no-referrer', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ side: SIDE }), keepalive: true }).catch(function () { }); } catch (e) { }
-    };
-    document.addEventListener('visibilitychange', meld); meld();
+    synlig(function () { set(SIDE); });
   } else {
     // GHL sender nogle gange flettefelter uudfyldt ({{contact.first_name}}): behandl dem som tomme
     var qv = function (k) { var v = (q.get(k) || '').trim(); return /\{\{|\}\}/.test(v) ? '' : v; };
@@ -84,6 +94,7 @@
     };
     var t = hvornaar(qv('start') || qv('appointment_start') || qv('start_time') || (qv('date') && qv('time') ? qv('date') + ' ' + qv('time') : ''));
     if (!isNaN(t) && Math.abs(t - Date.now()) < 400 * 86400000) D.start = t;
+    if (SIDE === 'tak' && D.start > Date.now()) synlig(function () { store(SET_TAK, String(D.start)); });
     D.navn = (qv('first_name') || qv('name')).split(/\s+/)[0].slice(0, 40);
   }
 
@@ -142,7 +153,7 @@
   };
   // Oscars videoer i 4K: streamen vælger selv 4K, 1080p eller 720p efter forbindelsen. Fejler den, spiller mp4'en (1080p) videre fra samme sted
   var spil4k = function (v) {
-    var src = v.getAttribute('data-4k'), h = null, spil = function () { var p = v.play(); if (p && p.catch) p.catch(function () { }); };
+    var src = v.getAttribute('data-4k'), h = null, spil = function () { var p = v.play(); if (p && p.catch) p.catch(function (e) { if (e && e.name === 'NotAllowedError' && v._nej) v._nej(); }); };
     if (!src) return spil();
     v.removeAttribute('data-4k');
     var mp4 = $('source', v), mp4src = mp4 && mp4.getAttribute('src');
@@ -156,15 +167,29 @@
     }, tilbage);
   };
 
-  // Oscars video øverst: den store knap starter den; så snart den spiller, overtager videoens egne knapper
-  $$('.h-video').forEach(function (box) {
-    var v = $('video', box), b = $('.h-play', box); if (!v || !b) return;
+  // den store gule knap (Oscars video øverst og i videovinduet) starter videoen; så snart den spiller, overtager videoens egne knapper.
+  // Siger browseren nej til at starte (videoen er åbnet fra et link i en mail, ikke med et tryk), står knappen der stadig
+  var storKnap = function (box) {
+    var v = $('video', box), b = $('.h-play', box); if (!v || !b) return null;
     v.controls = false;
     var frem = function () { box.classList.add('spiller'); v.controls = true; };
+    v._nej = function () { box.classList.remove('spiller'); v.controls = false; };
     b.addEventListener('click', function () { frem(); v.focus(); spil4k(v); });
     v.addEventListener('click', function () { if (!v.controls) b.click(); });
-    v.addEventListener('play', frem);
-  });
+    v.addEventListener('playing', frem);
+    return frem;
+  };
+  $$('.h-video').forEach(storKnap);
+
+  // telefon: bjælken på /tak må ikke dække afspilknappen. Den kommer, når man har rullet knappen fri af den, eller videoen er startet
+  var stick = $('#stick'), hv = $('.tk-video');
+  if (stick && hv) {
+    var hp = $('.h-play', hv), startet = false, venter = function () {
+      stick.classList.toggle('vent', !startet && !(window.scrollY > 40 && hp.getBoundingClientRect().bottom <= window.innerHeight - stick.offsetHeight - 8));
+    };
+    $('video', hv).addEventListener('playing', function () { startet = true; venter(); });
+    window.addEventListener('scroll', venter, { passive: true }); window.addEventListener('resize', venter); venter();
+  }
 
   $$('[data-hls]').forEach(function (box) {
     var b = $('button', box), src = box.getAttribute('data-hls');
@@ -199,7 +224,8 @@
         var t = document.getElementById('m-' + b.getAttribute('data-modal')); if (!t) return;
         $$('video').forEach(function (v) { v.pause(); });
         sidst = b; ind.innerHTML = ''; ind.appendChild(t.content.cloneNode(true)); modal.hidden = false; modal.classList.add('open'); document.body.style.overflow = 'hidden';
-        $('.modal-close', modal).focus(); var v = $('video', ind); if (v) spil4k(v);
+        $('.modal-close', modal).focus(); var v = $('video', ind), frem = storKnap($('.h-video', ind)); if (e.isTrusted) frem();   // et rigtigt tryk: videoen starter med det samme
+        spil4k(v);
         return;
       }
       if (e.target === modal || e.target.closest('.modal-close')) luk();
@@ -208,7 +234,7 @@
       if (modal.hidden) return;
       if (e.key === 'Escape') return luk();
       if (e.key !== 'Tab') return;
-      var f = $$('button,video', modal), i = f.indexOf(document.activeElement); e.preventDefault(); f[(i + (e.shiftKey ? -1 : 1) + f.length) % f.length].focus();
+      var f = $$('button,video', modal).filter(function (x) { return x.getClientRects().length; }), i = f.indexOf(document.activeElement); e.preventDefault(); f[(i + (e.shiftKey ? -1 : 1) + f.length) % f.length].focus();
     });
   }
 

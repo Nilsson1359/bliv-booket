@@ -185,6 +185,7 @@ h2~.vgrid{margin-top:clamp(28px,3.5vw,48px)}
 .h-video{position:relative}
 .h-play{position:absolute;left:5.7%;bottom:6%;display:inline-flex;align-items:center;gap:12px;min-height:58px;padding:0 26px 0 20px;border:0;border-radius:10px;background:var(--gul);color:var(--paa-gul);font:650 1.12rem/1 var(--body);cursor:pointer;transition:background-color .2s,transform .2s var(--ease)}
 .h-play:hover{background:#FFE09B}.h-play:active{transform:scale(.98)}.h-video.spiller .h-play{display:none}
+.ov-m{width:fit-content;margin-inline:auto}
 
 /* spørgsmål og svar */
 .faq details{border-top:1px solid var(--line)}.faq details:last-child{border-bottom:1px solid var(--line)}
@@ -212,12 +213,13 @@ h2~.vgrid{margin-top:clamp(28px,3.5vw,48px)}
 .modal{position:fixed;inset:0;z-index:100;display:none;place-items:center;padding:16px;background:rgba(6,6,7,.93)}
 .modal.open{display:grid;animation:ind .25s ease}@keyframes ind{from{opacity:0}}
 .modal-box{max-height:100%}
-.modal .ov{height:min(calc(100dvh - 116px),860px);min-height:0;max-width:calc(100vw - 32px);width:auto}
+.modal .ov{height:min(calc(100dvh - 116px),860px,calc((100vw - 32px)*16/9));min-height:0;max-width:calc(100vw - 32px);width:auto}
 .modal-body{padding-top:14px;text-align:center;max-width:min(calc(100vw - 32px),484px)}.modal-body h3{font-size:1.1rem}
 .modal-close{position:fixed;top:14px;right:14px;z-index:2;width:48px;height:48px;border:0;border-radius:50%;background:#F4F4F2;color:#141516;font:400 28px/1 var(--body);cursor:pointer}
 
 /* aflyst, holdt og kun egen musik */
 .aflyst{min-height:52vh;display:grid;align-content:center}
+.aflyst [data-har=flyt]{margin-top:22px}.aflyst .btn{margin-top:32px}
 body.er-aflyst .tk-hero,body.er-aflyst .tk-ck,body.er-aflyst main>.tk-sec,body.er-aflyst .fbm-tak,
 body.kun-egen .tk-hero,body.kun-egen .tk-ck,body.kun-egen main>.tk-sec,body.kun-egen .stick{display:none!important}
 body.er-aflyst .spacer,body.kun-egen .spacer{display:none}
@@ -229,6 +231,10 @@ main>.fbm-tak{padding-bottom:clamp(16px,2vw,24px)}
   .tk-revs{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media (max-width:800px){
+  /* telefon: afspilknappen på /tak står i det mørke øverst på billedet, så den altid er på første skærm og intet dækker (Safari viser kun ca. 664 px),
+     og bjælken venter, til man har rullet, eller videoen er startet (precall.js) */
+  .stick.vent{transform:translateY(110%);visibility:hidden;transition:transform .45s var(--ease),visibility 0s .45s}
+  [data-side=tak] .tk-video .h-play{top:3.6%;bottom:auto}
   .vgrid{grid-template-columns:minmax(0,1fr)}.vcard,.vcard:nth-child(-n+2),.vcard:last-child{grid-column:auto}
   .tk-revs{grid-template-columns:minmax(0,1fr)}.tk-revs .tcard:nth-child(n+4){display:none}
 

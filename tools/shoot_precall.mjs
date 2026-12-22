@@ -4,7 +4,7 @@ const { chromium } = await import(process.env.PW || 'playwright-core');
 const base = process.argv[2] || 'http://localhost:8797', out = process.argv[3], filter = process.argv[4] || '';
 const PC = process.env.PC || 'http://localhost:8899/pc/', m = '?m=test-booket-1234567890';
 const S = [['tak', '/tak' + m], ['tak-uden-token', '/tak'], ['tak-bekraeftet', '/tak?m=test-bekraeftet-1234567890'], ['tak-aflyst', '/tak?m=test-aflyst-1234567890'],
-  ['tak-afholdt', '/tak?m=test-afholdt-1234567890'], ['resultater-afholdt', '/resultater?m=test-afholdt-1234567890'], ['samlet-afholdt', '/samlet?m=test-afholdt-1234567890'], ['inden-samtalen-v02', '/inden-samtalen' + m + '#v02'], ['tak-langt', '/tak?m=test-langt-1234567890'], ['resultater', '/resultater' + m], ['inden-samtalen', '/inden-samtalen' + m], ['inden-samtalen-uden-token', '/inden-samtalen'], ['samlet', '/samlet' + m]].filter(x => x[0].includes(filter));
+  ['tak-selvaflyst', '/tak?m=test-selvaflyst-1234567890'], ['tak-afholdt', '/tak?m=test-afholdt-1234567890'], ['resultater-afholdt', '/resultater?m=test-afholdt-1234567890'], ['samlet-afholdt', '/samlet?m=test-afholdt-1234567890'], ['inden-samtalen-v02', '/inden-samtalen' + m + '#v02'], ['tak-langt', '/tak?m=test-langt-1234567890'], ['resultater', '/resultater' + m], ['inden-samtalen', '/inden-samtalen' + m], ['inden-samtalen-uden-token', '/inden-samtalen'], ['samlet', '/samlet' + m]].filter(x => x[0].includes(filter));
 const b = await chromium.launch({ channel: 'chrome' });
 for (const w of [390, 1440]) for (const [n, u] of S) {
   const c = await b.newContext({ viewport: { width: w, height: w === 390 ? 844 : 900 }, isMobile: w === 390, hasTouch: w === 390, deviceScaleFactor: w === 390 ? 2 : 1, locale: 'da-DK', reducedMotion: 'reduce' });

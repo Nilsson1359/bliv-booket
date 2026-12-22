@@ -40,7 +40,7 @@ t('ics varer 30 min', dt('DTEND') - dt('DTSTART') === 1800000); t('ics linjer h�
 // ── browser ──
 const br = await chromium.launch({ channel: 'chrome' });
 const side = async (u, o = {}) => {
-  const mob = o.mob; const c = await br.newContext({ viewport: mob ? { width: 390, height: 844 } : { width: 1440, height: 900 }, isMobile: !!mob, hasTouch: !!mob, timezoneId: o.tz || 'Europe/Copenhagen', userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Safari/537.36' });
+  const mob = o.mob; const c = await br.newContext({ viewport: mob ? { width: o.w || 390, height: o.h || 844 } : { width: 1440, height: 900 }, isMobile: !!mob, hasTouch: !!mob, timezoneId: o.tz || 'Europe/Copenhagen', userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Safari/537.36' });
   const log = { fb: [], t: [], err: [], alert: 0 };
   await c.addInitScript(([p, ls]) => { window.FBM_PC = p; Object.defineProperty(navigator, 'webdriver', { get: () => false }); for (const k in ls) if (!localStorage.getItem(k)) localStorage.setItem(k, ls[k]); }, [PC, o.ls || {}]);
   await c.route(/facebook/, r => { log.fb.push(r.request().url()); return r.abort(); });
@@ -93,6 +93,38 @@ for (const mob of [0, 1]) {
     await p.locator('.kv button').click(); t('Kevin (HLS) spiller ' + mob, await spiller(p, '.kv video')); t('kun én video ad gangen ' + mob, await p.evaluate(() => document.querySelector('video.ov').paused)); await c.close(); }
   { const { p, c } = await side('/inden-samtalen', { mob }); for (const v of ['v01', 'v02', 'v03', 'v04', 'v05']) { await p.locator(`.vcard[data-modal=${v}]`).click(); t(`${v} spiller ${mob}`, await spiller(p, '#modal video')); await p.keyboard.press('Escape'); t(v + ' lukker', !(await synlig(p, '#modal'))); } await c.close(); }
 }
+
+// ── sidste fund 22/12: videovinduet fra en mail, afspilknappen på telefonen, ny tid efter aflysning, /tak set uden token ──
+for (const mob of [0, 1]) for (const v of ['v01', 'v02', 'v03', 'v04', 'v05']) {
+  const { p, c, log } = await side(`/inden-samtalen?m=${TOK}#${v}`, { mob, vent: 1500 }), n = `#${v} ${mob ? 390 : 1440}`;
+  const x = await p.evaluate(async () => { const v = document.querySelector('#modal video'), i = new Image(); i.src = v.poster; await i.decode(); const a = v.getBoundingClientRect(), b = document.querySelector('#modal .h-play').getBoundingClientRect(); return { p: v.poster, w: i.naturalWidth, h: i.naturalHeight, f: a.width / a.height, ind: b.left >= a.left && b.right <= a.right && b.top >= a.top && b.bottom <= Math.min(a.bottom, innerHeight), paused: v.paused, c: v.controls }; });
+  t(n + ' stillbilledet er 9:16', x.p.includes('-9x16.jpg') && x.w === 1080 && x.h === 1920 && Math.abs(x.f - 9 / 16) < .01, JSON.stringify(x));
+  t(n + ' stor gul knap i billedet, når videoen ikke starter selv', x.paused && !x.c && x.ind && await synlig(p, '#modal .h-play') && await p.evaluate(() => getComputedStyle(document.querySelector('#modal .h-play')).backgroundColor === 'rgb(251, 208, 113)'), JSON.stringify(x));
+  if (process.env.SHOTS) await p.screenshot({ path: `${process.env.SHOTS}/video-${v}-${mob ? 390 : 1440}.png` });
+  await p.locator('#modal .h-play').click(); t(n + ' knappen starter videoen', await spiller(p, '#modal video') && !(await synlig(p, '#modal .h-play')) && await p.evaluate(() => document.querySelector('#modal video').controls) && !log.err.length, log.err[0]); await c.close();
+}
+{ const { p, c } = await side('/inden-samtalen', { mob: 1 }); await p.locator('.vcard[data-modal=v03]').click(); t('tryk på et videokort: ingen ekstra knap', !(await synlig(p, '#modal .h-play')) && await spiller(p, '#modal video')); await c.close(); }
+for (const [w, h] of [[390, 844], [390, 664], [375, 553], [360, 640], [430, 740]]) for (const m of ['', '?m=' + TOK]) {
+  const { p, c } = await side('/tak' + m, { mob: 1, w, h }), n = `/tak${m && '?m='} ${w}x${h}`;
+  const fri = () => p.evaluate(() => { const b = document.querySelector('.h-play'), r = b.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight && [[r.left + 4, r.top + 8], [r.right - 4, r.bottom - 8], [(r.left + r.right) / 2, (r.top + r.bottom) / 2]].every(([x, y]) => b.contains(document.elementFromPoint(x, y))); });
+  t(n + ' afspilknappen er fri på første skærm, bjælken venter', await fri() && !(await synlig(p, '#stick')));
+  if (process.env.SHOTS && m) await p.screenshot({ path: `${process.env.SHOTS}/tak-foerste-skaerm-${w}x${h}.png` });
+  let daekket = 0; for (let y = 0; y <= 900; y += 60) { await p.evaluate(y => scrollTo({ top: y, behavior: 'instant' }), y); await p.waitForTimeout(60); if (await synlig(p, '#stick') && !(await fri()) && await p.evaluate(() => { const r = document.querySelector('.h-play').getBoundingClientRect(); return r.bottom > innerHeight - document.querySelector('#stick').offsetHeight; })) daekket++; }
+  t(n + ' bjælken dækker den aldrig under rulning', !daekket, daekket); await p.waitForTimeout(500); t(n + ' bjælken kommer efter rulning', await synlig(p, '#stick')); await c.close();
+}
+{ const { p, c } = await side('/tak', { mob: 1, h: 664 }); await p.locator('.h-play').click(); t('bjælken kommer, når videoen spiller', await spiller(p, 'video.ov')); await p.waitForTimeout(600); t('bjælken er der under afspilning', await synlig(p, '#stick')); await c.close(); }
+{ const { p, c } = await side('/tak'); t('computer: bjælken er der med det samme', await synlig(p, '#stick') && await synlig(p, '.h-play')); await c.close(); }
+for (const s of SIDER) for (const mob of [0, 1]) { const n = `${s} ${mob ? 390 : 1440} aflyst`;
+  { const { p, c, log } = await side(`/${s}?m=test-selvaflyst-1234567890`, { mob }), a = p.locator('[data-flyt]').first(); t(n + ' af leadet selv: knap til ny tid', await a.isVisible() && await a.getAttribute('href') === PC + 'test-selvaflyst-1234567890/flyt' && await p.evaluate(() => (document.body.innerText.match(/Vil du have en ny tid/g) || []).length === 1 && document.documentElement.scrollWidth <= innerWidth) && !log.err.length);
+    if (s === 'tak') { if (process.env.SHOTS) await p.screenshot({ path: `${process.env.SHOTS}/tak-selvaflyst-${mob ? 390 : 1440}.png` }); await a.click(); await p.waitForURL(/\/flyt$/); t(n + ': knappen åbner leadets egen side', /Vælg en ny tid/.test(await txt(p, 'h1'))); } await c.close(); }
+  { const { p, c } = await side(`/${s}?m=test-aflyst-1234567890`, { mob }); t(n + ' af os: ingen knap, skriv til Oscar', !(await synlig(p, '[data-flyt]')) && /skriv til Oscar på/.test(await txt(p, '.aflyst'))); await c.close(); } }
+{ const hent = async () => (await (await fetch(PC.replace('/pc/', '/log'))).json()).filter(x => x.side === 'tak' && x.token === TOK).length, start = (await (await fetch(PC + TOK)).json()).start * 1000;
+  for (const [n, st, vil] of [['samme møde meldes én gang', start, 1], ['et andet møde meldes ikke', start + 3600e3, 0]]) {
+    const { p, c } = await side('/tak?first_name=Mikkel&start=' + encodeURIComponent(new Date(st).toISOString())), f = await hent();
+    for (let i = 0; i < 2; i++) { await p.goto(`${base}/resultater?m=${TOK}`); await p.waitForTimeout(700); }
+    t('/tak set uden token: ' + n, await hent() - f === vil, await hent() - f); await c.close(); } }
+for (const s of SIDER) { const h = await (await fetch(`${base}/${s}`)).text(); t(s + ' bunden er på dansk', /href="\/privacy"[^>]*>Privatlivspolitik \(engelsk\)</.test(h) && /href="\/terms"[^>]*>Vilkår \(engelsk\)</.test(h) && !/Privacy Policy|Terms of Service/.test(h)); }
+{ const h = await (await fetch(base + '/inden-samtalen')).text(); t('v04 lover ikke for meget', /En optagedag i studiet, og så et fast kald om ugen\. Resten klarer vi\./.test(h) && /fast ugentligt kald/.test(h) && !/og så skal du bare møde op og spille/.test(h)); }
 
 // ── ansøgningsformen på tak-siden (artist-filteret) ──
 const S = o => ({ fbm_app_v1: JSON.stringify({ lid: '11111111-1111-4111-8111-111111111111', a: {}, name: 'Mikkel Test', email: 't@example.com', phone: '', q: 0, final: false, cSent: true, booked: { start: new Date(s0 * 1000).toISOString() }, ...o }) });

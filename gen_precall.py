@@ -26,14 +26,23 @@ VIDEOER = [  # id, fil, længde, spørgsmål, undertekst
     ('v01', 'v01-bookingbureau', '0:51', 'Er I et bookingbureau?', 'Nej. Se forskellen, og hvorfor den betyder noget for dig.'),
     ('v02', 'v02-gambling', '0:58', 'Er Facebook-annoncer ikke bare gambling?', 'Vi måler på det hele. Se, hvad vi kigger på.'),
     ('v03', 'v03-penge', '0:42', 'Hvordan tjener I penge?', 'Vi tager en procentdel af det salg, vi skaffer dig.'),
-    ('v04', 'v04-tid', '0:47', 'Hvad skal jeg selv lave, og hvor meget tid tager det?', 'En optagedag, og så skal du bare møde op og spille.'),
+    ('v04', 'v04-tid', '0:47', 'Hvad skal jeg selv lave, og hvor meget tid tager det?', 'En optagedag i studiet, og så et fast kald om ugen. Resten klarer vi.'),
     ('v05', 'v05-genre', '0:30', 'Virker det for min genre og besætning?', 'Det handler mest om, hvem du spiller for.'),
 ]
 
 
-def video(fil, navn, preload):
-    return (f'<video class="ov" controls playsinline preload="{preload}" data-4k="/media/precall4k/{fil}/master.m3u8" poster="/precall/img/{fil}.jpg" aria-label="{e(navn)}">'
+def video(fil, navn, preload, billede=None):
+    return (f'<video class="ov" controls playsinline preload="{preload}" data-4k="/media/precall4k/{fil}/master.m3u8" poster="/precall/img/{billede or fil}.jpg" aria-label="{e(navn)}">'
             f'<source src="/media/precall/{fil}.mp4" type="video/mp4"></video>')
+
+
+def stor_spil(tekst, navn):   # den store gule afspilknap: på Oscars video øverst og i videovinduet
+    return f'<button class="h-play" type="button" aria-label="{e(navn)}">{SPIL}<span>{tekst}</span></button>'
+
+
+def sek(laengde):
+    m, s = laengde.split(':')
+    return int(m) * 60 + int(s)
 
 
 def anmeldelse(a, lang):
@@ -80,7 +89,7 @@ VIDEOKORT = '\n'.join(f'''      <button class="vcard" id="{i}" type="button" dat
 MODAL = '''<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title" hidden>
   <div class="modal-box"><button class="modal-close" type="button" aria-label="Luk">&times;</button><div id="modal-content"></div></div>
 </div>
-''' + '\n'.join(f'<template id="m-{i}"><div class="ov-m">{video(f, s, "none")}</div><div class="modal-body"><h3 id="modal-title">{e(s)}</h3></div></template>' for i, f, l, s, u in VIDEOER)
+''' + '\n'.join(f'<template id="m-{i}"><div class="ov-m h-video">{video(f, s, "none", f + "-9x16")}{stor_spil(f"Afspil, {sek(l)} sek.", f"Afspil videoen, {sek(l)} sekunder")}</div><div class="modal-body"><h3 id="modal-title">{e(s)}</h3></div></template>' for i, f, l, s, u in VIDEOER)
 
 BEKRAEFT = f'''<section id="bekraeft" class="be" data-uden="aflyst forbi">
   <div class="wrap">
@@ -98,7 +107,11 @@ BEKRAEFT = f'''<section id="bekraeft" class="be" data-uden="aflyst forbi">
 
 AFLYST = '''<section class="aflyst" data-har="aflyst" hidden><div class="wrap narrow">
   <h1>Samtalen er aflyst</h1>
-  <p class="lead">Vil du have en ny tid, så skriv til Oscar på <a href="sms:+4552516837">52&nbsp;51&nbsp;68&nbsp;37</a>.</p>
+  <p class="lead" data-uden="flyt">Vil du have en ny tid, så skriv til Oscar på <a href="sms:+4552516837">52&nbsp;51&nbsp;68&nbsp;37</a>.</p>
+  <div data-har="flyt" hidden>
+    <p class="lead">Vil du have en ny tid, så vælg den her. Du kan også skrive til Oscar på <a href="sms:+4552516837">52&nbsp;51&nbsp;68&nbsp;37</a>.</p>
+    <a class="btn gold lg" data-flyt>Vælg en ny tid ''' + PIL + '''</a>
+  </div>
 </div></section>'''
 
 # når tiden er gået (også ved udeblivelse): siden må ikke bede om et JA til et møde, der har været
@@ -109,7 +122,7 @@ FORBI = '''<section class="aflyst" data-har="forbi" hidden><div class="wrap narr
 
 LOGO = '<span class="logo"><span class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Fuldt Booket Musiker</span>'
 top = lambda knap='': f'<header class="topnav"><div class="wrap">{LOGO}{knap}</div></header>'
-bund = lambda tekst: f'<footer class="foot">{tekst}<br><a href="/privacy">Privacy Policy</a> · <a href="/terms">Terms of Service</a></footer>'
+bund = lambda tekst: f'<footer class="foot">{tekst}<br><a href="/privacy" hreflang="en">Privatlivspolitik (engelsk)</a> · <a href="/terms" hreflang="en">Vilkår (engelsk)</a></footer>'
 
 
 def cases():
@@ -167,7 +180,7 @@ NAVN = {'inden-samtalen': 'faq'}   # sidens navn over for platformen (POST /pc/<
 BLOKKE = {
     'TOP': top(), 'TOP_RESULTATER': top('<a class="btn ghost sm" data-sms data-uden="aflyst forbi bekr" href="sms:+4552516837?&amp;body=JA">Svar JA</a>'),
     'TOP_INDEN': top('<a class="btn ghost sm" data-uden="aflyst forbi bekr" href="#bekraeft">Bekræft samtalen</a>'),
-    'TAKVIDEO': video('tak-video', 'Oscar: det er mig, du taler med', 'metadata') + f'<button class="h-play" type="button" aria-label="Afspil Oscars video, 2 minutter">{SPIL}<span>Afspil, 2 min</span></button>', 'KEVINVIDEO': KEVINVIDEO, 'TAL': TAL, 'STJERNER': STJERNER, 'KEVIN': KEVIN, 'ANMAFSNIT': ANMAFSNIT,
+    'TAKVIDEO': video('tak-video', 'Oscar: det er mig, du taler med', 'metadata') + stor_spil('Afspil, 2 min', 'Afspil Oscars video, 2 minutter'), 'KEVINVIDEO': KEVINVIDEO, 'TAL': TAL, 'STJERNER': STJERNER, 'KEVIN': KEVIN, 'ANMAFSNIT': ANMAFSNIT,
     'ANMELDELSER': '\n'.join(anmeldelse(a, True) for a in ANM), 'VIDEOKORT': VIDEOKORT, 'MODAL': MODAL, 'BEKRAEFT': BEKRAEFT, 'AFLYST': AFLYST, 'FORBI': FORBI, 'CASES': cases(),
 }
 FORBUDT = re.compile(r'PLADSHOLDER|TJEK MED|ph-tag|pv-bar|Preview|ikke live|edit\.js|nav\.js|\{\{|\}\}|\[(?:Ugedag|Dato|Klokkeslæt|Mødelink|Fornavn)|200\.000|[—–]')
