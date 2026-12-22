@@ -6,6 +6,8 @@ const T = {
   'test-booket-1234567890': { fornavn: 'Mikkel', start, min: 30, meet: 'https://meet.google.com/abc-defg-hij', status: 'booket' },
   'test-bekraeftet-1234567890': { fornavn: 'Mikkel', start, min: 30, meet: 'https://meet.google.com/abc-defg-hij', status: 'bekræftet' },
   'test-aflyst-1234567890': { fornavn: 'Mikkel', start, min: 30, meet: '', status: 'aflyst' },
+  'test-afholdt-1234567890': { fornavn: 'Mikkel', start: start - 7 * dag, min: 30, meet: 'https://meet.google.com/abc-defg-hij', status: 'afholdt' },
+  'test-langt-1234567890': { fornavn: '$&Æøå' + 'Wolfeschlegelsteinhausen'.repeat(6), start: Math.floor(Date.UTC(new Date().getUTCFullYear() + 1, 0, 15, 23, 30) / 1000), min: 30, meet: '', status: 'booket' },   // 00.30 dansk tid dagen efter
   'test-ond-12345678901234': { fornavn: '<img src=x onerror=alert(1)>', start, min: 30, meet: 'javascript:alert(1)', status: 'booket' },
 };
 const set = [];

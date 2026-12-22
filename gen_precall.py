@@ -62,7 +62,7 @@ KEVIN_OG_ANMELDELSER = f'''<div class="tk-proof">
       <a class="btn sm" href="/resultater#anmeldelser">Se flere anmeldelser {PIL}</a>
     </div>'''
 
-VIDEOKORT = '\n'.join(f'''      <button class="vcard" type="button" data-modal="{i}" aria-haspopup="dialog">
+VIDEOKORT = '\n'.join(f'''      <button class="vcard" id="{i}" type="button" data-modal="{i}" aria-haspopup="dialog">
         <span class="vthumb" style="background-image:url(/precall/img/{f}.jpg)"><span class="vbadge">{l}</span><span class="vplay" aria-hidden="true">{SPIL}</span></span>
         <span class="vmeta"><span class="vtit">{e(s)}</span><span class="vsub">{e(u)}</span></span>
       </button>''' for i, f, l, s, u in VIDEOER)
@@ -72,7 +72,7 @@ MODAL = '''<div class="modal" id="modal" role="dialog" aria-modal="true" aria-la
 </div>
 ''' + '\n'.join(f'<template id="m-{i}"><div class="ov-m">{video(f, s, "auto")}</div><div class="modal-body"><h3 id="modal-title">{e(s)}</h3></div></template>' for i, f, l, s, u in VIDEOER)
 
-BEKRAEFT = f'''<section id="bekraeft" class="be" data-uden="aflyst">
+BEKRAEFT = f'''<section id="bekraeft" class="be" data-uden="aflyst forbi">
   <div class="wrap">
     <div class="panel-dark cta-box">
       <p class="bigserif" data-uden="bekr">Har du ikke bekræftet endnu, så svar bare JA på SMS'en fra Oscar. Så ved han, at du kommer.</p>
@@ -88,7 +88,13 @@ BEKRAEFT = f'''<section id="bekraeft" class="be" data-uden="aflyst">
 
 AFLYST = '''<section class="aflyst" data-har="aflyst" hidden><div class="wrap narrow">
   <h1>Samtalen er aflyst</h1>
-  <p class="lead">Vil du have en ny tid, så skriv til Oscar på <a href="sms:+4552516837">52 51 68 37</a>.</p>
+  <p class="lead">Vil du have en ny tid, så skriv til Oscar på <a href="sms:+4552516837">52&nbsp;51&nbsp;68&nbsp;37</a>.</p>
+</div></section>'''
+
+# når tiden er gået (også ved udeblivelse): siden må ikke bede om et JA til et møde, der har været
+FORBI = '''<section class="aflyst" data-har="forbi" hidden><div class="wrap narrow">
+  <h1>Tiden for samtalen er gået</h1>
+  <p class="lead">Nåede I ikke at snakke sammen, så skriv til Oscar på <a href="sms:+4552516837">52&nbsp;51&nbsp;68&nbsp;37</a>. Så finder I en ny tid.</p>
 </div></section>'''
 
 LOGO = '<span class="logo"><span class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Fuldt Booket Musiker</span>'
@@ -149,10 +155,10 @@ SIDER = {
 }
 NAVN = {'inden-samtalen': 'faq'}   # sidens navn over for platformen (POST /pc/<token>/set)
 BLOKKE = {
-    'TOP': top(), 'TOP_RESULTATER': top('<a class="btn ghost sm" data-sms data-uden="aflyst bekr" href="sms:+4552516837?&amp;body=JA">Svar JA</a>'),
-    'TOP_INDEN': top('<a class="btn ghost sm" data-uden="aflyst bekr" href="#bekraeft">Bekræft samtalen</a>'),
+    'TOP': top(), 'TOP_RESULTATER': top('<a class="btn ghost sm" data-sms data-uden="aflyst forbi bekr" href="sms:+4552516837?&amp;body=JA">Svar JA</a>'),
+    'TOP_INDEN': top('<a class="btn ghost sm" data-uden="aflyst forbi bekr" href="#bekraeft">Bekræft samtalen</a>'),
     'TAKVIDEO': video('tak-video', 'Oscar: det er mig, du taler med', 'metadata'), 'KEVINVIDEO': KEVINVIDEO, 'KEVIN_OG_ANMELDELSER': KEVIN_OG_ANMELDELSER,
-    'ANMELDELSER': '\n'.join(anmeldelse(a, True) for a in ANM), 'VIDEOKORT': VIDEOKORT, 'MODAL': MODAL, 'BEKRAEFT': BEKRAEFT, 'AFLYST': AFLYST, 'CASES': cases(),
+    'ANMELDELSER': '\n'.join(anmeldelse(a, True) for a in ANM), 'VIDEOKORT': VIDEOKORT, 'MODAL': MODAL, 'BEKRAEFT': BEKRAEFT, 'AFLYST': AFLYST, 'FORBI': FORBI, 'CASES': cases(),
 }
 FORBUDT = re.compile(r'PLADSHOLDER|TJEK MED|ph-tag|pv-bar|Preview|ikke live|edit\.js|nav\.js|\{\{|\}\}|\[(?:Ugedag|Dato|Klokkeslæt|Mødelink|Fornavn)|200\.000|[—–]')
 

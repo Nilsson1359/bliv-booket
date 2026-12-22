@@ -2111,6 +2111,7 @@ async function handleSamtaleIcs(env, url) {
   let start = Number(url.searchParams.get('s')) * 1000, min = 30, meet = '';
   if (PC_TOKEN_RE.test(token)) {
     const x = await fetch((env.PC_BASE || 'https://client.fuldtbooketmusiker.dk/pc/') + token, { signal: AbortSignal.timeout(4000) }).then(r => (r.ok ? r.json() : null)).catch(() => null);
+    if (x && /aflys|cancel/i.test(x.status || '')) return new Response('Samtalen er aflyst. Vil du have en ny tid, så skriv til Oscar på 52 51 68 37.', { status: 410, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' } });
     if (x && Number(x.start) > 0) {
       start = Number(x.start) > 1e12 ? Number(x.start) : Number(x.start) * 1000;
       if (Number(x.min) > 0 && Number(x.min) <= 240) min = Number(x.min);

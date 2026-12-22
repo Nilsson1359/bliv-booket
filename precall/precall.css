@@ -140,7 +140,7 @@ a.r-video:hover{transform:translateY(-4px);box-shadow:0 40px 80px -40px rgba(0,0
 .r-more{align-self:flex-start;background:none;border:0;padding:0;font:600 .85rem var(--display);color:var(--accentT);cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 .r-tplink{margin-top:8px;display:flex;justify-content:center}
 .r-cases{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
-.r-case{display:flex;flex-direction:column;background:var(--card);border:1px dashed var(--line2);border-radius:var(--rc);overflow:hidden}
+.r-case{display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:var(--rc);overflow:hidden}
 .r-case .vmeta{gap:10px}
 .r-case .vsub{white-space:normal}
 .r-how{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
@@ -431,6 +431,7 @@ main h1 em{display:block}
 .when .meet{grid-column:1}
 .naar{color:rgba(242,242,240,.78);font-size:.95rem;font-weight:600}
 .bub{white-space:pre-line;overflow-wrap:anywhere}
+.row .snip,.row .subj{overflow-wrap:anywhere}
 .kort{font-size:1.3rem!important}
 .be{background:var(--warm);padding-top:0}
 .foot a{color:inherit;text-underline-offset:3px}
@@ -448,7 +449,7 @@ body.er-aflyst .r-stage:not(.r-final){border-radius:0;margin-top:0}
 .pc-toast.on{opacity:1;transform:translate(-50%,0)}
 
 /* ── kundecases ── */
-.r-case img{display:block;width:100%;aspect-ratio:16/10;object-fit:cover}
+.r-case img{display:block;width:100%;aspect-ratio:16/10;object-fit:cover;object-position:center 21%}
 .r-ctekst{display:flex;flex-direction:column;gap:10px;padding:20px}
 .r-ctekst p{color:var(--ink2)}
 

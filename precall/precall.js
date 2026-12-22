@@ -15,7 +15,7 @@
   var TITEL = 'Strategisamtale med Oscar';
 
   // ── personlige oplysninger ──
-  var D = { navn: '', start: 0, min: 30, meet: '', bekr: false, aflyst: false };
+  var D = { navn: '', start: 0, min: 30, meet: '', bekr: false, aflyst: false, holdt: false };
   var fmt = function (o) { return new Intl.DateTimeFormat('da-DK', Object.assign({ timeZone: 'Europe/Copenhagen' }, o)); };
   var felter = function () {
     var d = new Date(D.start), dag = fmt({ weekday: 'long' }).format(d);
@@ -26,15 +26,16 @@
     };
   };
   var vis = function () {
-    var nu = Date.now(), har = { tid: !!D.start && !D.aflyst, meet: !!D.meet && !D.aflyst, bekr: D.bekr, aflyst: D.aflyst };
-    har.cal = har.tid && D.start + D.min * 60000 > nu;
+    var forbi = !D.aflyst && (D.holdt || (!!D.start && D.start + D.min * 60000 < Date.now())), ok = !D.aflyst && !forbi;
+    var har = { tid: !!D.start && ok, meet: !!D.meet && ok, bekr: D.bekr, aflyst: D.aflyst, forbi: forbi };
+    har.cal = har.tid;
     $$('[data-har]').forEach(function (e) { e.hidden = !har[e.getAttribute('data-har')]; });
     $$('[data-uden]').forEach(function (e) { e.hidden = e.getAttribute('data-uden').split(' ').some(function (k) { return har[k]; }); });
-    document.body.classList.toggle('er-aflyst', D.aflyst);
+    document.body.classList.toggle('er-aflyst', D.aflyst || (forbi && SIDE === 'tak'));
     if (!har.tid) return;
     var f = felter();
     $$('[data-t]').forEach(function (e) {
-      e.textContent = e.getAttribute('data-t').replace(/\\n/g, '\n').replace('{ navn}', D.navn ? ' ' + D.navn : '').replace(/\{(\w+)\}/g, function (_, k) { return f[k] || ''; }).replace(/\b(d\.|kl\.) (?=\d)/g, '$1\u00a0');   // 'kl. 14.00' brydes aldrig over to linjer
+      e.textContent = e.getAttribute('data-t').replace(/\\n/g, '\n').replace(/\{( ?\w+)\}/g, function (_, k) { return k === ' navn' ? (D.navn ? ' ' + D.navn : '') : f[k] || ''; }).replace(/\b(d\.|kl\.) (?=\d)/g, '$1\u00a0');   // 'kl. 14.00' brydes aldrig over to linjer
     });
     $$('[data-meet]').forEach(function (a) { if (D.meet) { a.href = D.meet; if (a.hasAttribute('data-meettekst')) a.textContent = f.link; } });
     var z = function (ms) { return new Date(ms).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, ''); };
@@ -60,7 +61,7 @@
       var s = Number(x.start) || 0, st = String(x.status || '');
       D.start = s > 1e12 ? s : s * 1000; D.min = Number(x.min) > 0 ? Number(x.min) : 30;
       D.navn = String(x.fornavn || '').trim().slice(0, 40); D.meet = MEET.test(x.meet || '') ? x.meet : '';
-      D.aflyst = /aflys|cancel/i.test(st); D.bekr = !D.aflyst && /bekr|confirm/i.test(st);
+      D.aflyst = /aflys|cancel/i.test(st); D.holdt = /afholdt/i.test(st); D.bekr = !D.aflyst && /bekr|confirm/i.test(st);
       vis(); tjek(); document.documentElement.setAttribute('data-pc', 'ok');
     }).catch(function () { });
     // "set" meldes først, når siden faktisk er synlig (ikke ved forhåndsindlæsning)
@@ -73,7 +74,15 @@
   } else {
     // GHL sender nogle gange flettefelter uudfyldt ({{contact.first_name}}): behandl dem som tomme
     var qv = function (k) { var v = (q.get(k) || '').trim(); return /\{\{|\}\}/.test(v) ? '' : v; };
-    var t = Date.parse(qv('start') || qv('appointment_start') || qv('start_time'));
+    // ISO fra vores form, eller det GHL ellers sender: "29/09/2026 14:00" (dag først), "Sep 29, 2026 2:00 PM", dato og tid hver for sig,
+    // og et "+01:00", hvor plusset er blevet til et mellemrum
+    var hvornaar = function (s) {
+      s = s.replace(/ (\d\d:?\d\d)$/, function (m, z) { return /T\d\d:\d\d/.test(s) ? '+' + z : m; });
+      var m = /^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})(?:[ T,]+(\d{1,2})[:.](\d{2})\s*(am|pm)?)?$/i.exec(s);
+      if (!m) return Date.parse(s);
+      return new Date(+m[3], m[2] - 1, +m[1], m[6] ? m[4] % 12 + (/pm/i.test(m[6]) ? 12 : 0) : +(m[4] || 0), +(m[5] || 0)).getTime();
+    };
+    var t = hvornaar(qv('start') || qv('appointment_start') || qv('start_time') || (qv('date') && qv('time') ? qv('date') + ' ' + qv('time') : ''));
     if (!isNaN(t) && Math.abs(t - Date.now()) < 400 * 86400000) D.start = t;
     D.navn = (qv('first_name') || qv('name')).split(/\s+/)[0].slice(0, 40);
   }
@@ -101,6 +110,8 @@
   try { state = JSON.parse(store(KEY) || '{}') || {}; } catch (e) { state = {}; }
   function tjek() {
     if (!ticks.length) return;
+    // en ny tid = en ny SMS at svare på: fluebenene fra den gamle booking gælder ikke
+    if (D.start && state.t !== D.start) { if (state.t) state = {}; state.t = D.start; store(KEY, JSON.stringify(state)); }
     var n = 0;
     ticks.forEach(function (c) {
       var i = c.getAttribute('data-i'), on = !!state[i] || (i === '1' && D.bekr);
@@ -167,6 +178,10 @@
       var f = $$('button,video', modal), i = f.indexOf(document.activeElement); e.preventDefault(); f[(i + (e.shiftKey ? -1 : 1) + f.length) % f.length].focus();
     });
   }
+
+  // link direkte til én video (gambling-mailen: /inden-samtalen?m=…#v02) åbner den
+  var fraHash = function () { var k = /^#v0\d$/.test(location.hash) && document.getElementById(location.hash.slice(1)); if (k && modal) k.click(); };
+  window.addEventListener('hashchange', fraHash); fraHash();
 
   // ── /resultater: "Læs hele" og bjælken, der først kommer efter toppen ──
   $$('.r-more').forEach(function (b) { b.addEventListener('click', function () { var o = !b.closest('.tcard').classList.toggle('clamp'); b.textContent = o ? 'Vis mindre' : 'Læs hele'; b.setAttribute('aria-expanded', String(o)); }); });
