@@ -1,0 +1,2 @@
+Thumbnails til pre-call-videoerne. node r.mjs $PWD laver ud-*.png af p.html. cut.swift klipper en person fri (macOS Vision): swiftc -O cut.swift -o cut && ./cut <navn uden .png>.
+Hvert billede: Oscar kigger i kameraet, ét kort spørgsmål og én genstand, der viser svaret.
