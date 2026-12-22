@@ -6,3 +6,13 @@
   Cache-Control: public, max-age=300
 /media/kevin2/*.ts
   Content-Type: video/mp2t
+/tak
+  X-Robots-Tag: noindex, nofollow
+/bekraeftet
+  X-Robots-Tag: noindex, nofollow
+/resultater
+  X-Robots-Tag: noindex, nofollow
+/inden-samtalen
+  X-Robots-Tag: noindex, nofollow
+/samlet
+  X-Robots-Tag: noindex, nofollow

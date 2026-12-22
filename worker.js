@@ -1945,12 +1945,44 @@ async function salesPost(request, env, p, trusted = false) {
 }
 
 // ───────── video m. byte-range ─────────
+// bytes [from, to) af en strøm; resten af filen læses ikke
+function sliceStream(body, from, to) {
+  const rd = body.getReader(); let pos = 0;
+  const out = new ReadableStream({
+    async pull(c) {
+      for (;;) {
+        const { done, value } = await rd.read();
+        if (done) { c.close(); return; }
+        const s = Math.max(0, from - pos), e = Math.min(value.length, to - pos); pos += value.length;
+        if (e > s) c.enqueue(value.subarray(s, e));
+        if (pos >= to) { c.close(); rd.cancel().catch(() => {}); return; }
+        if (e > s) return;
+      }
+    },
+    cancel(r) { return rd.cancel(r); },
+  });
+  const f = new FixedLengthStream(to - from);
+  out.pipeTo(f.writable).catch(() => {});
+  return f.readable;
+}
 async function serveVideo(request, env) {
   const res = await env.ASSETS.fetch(new Request(request.url, { method: 'GET', headers: { 'Accept-Encoding': 'identity' } }));
   if (!res.ok) return res;
   const h = new Headers(res.headers); h.set('Accept-Ranges', 'bytes'); h.set('Content-Type', 'video/mp4'); h.set('Cache-Control', 'public, max-age=86400');
   const range = request.headers.get('Range');
   if (!range) return new Response(request.method === 'HEAD' ? null : res.body, { status: 200, headers: h });
+  // store videoer (Oscars tak-video er 22 MB): send udsnittet, mens filen læses, i stedet for at holde hele filen i hukommelsen pr. kald
+  const known = Number(res.headers.get('Content-Length')) || 0;
+  if (known > 4e6 && request.method === 'GET') {
+    const x = /^bytes=(\d*)-(\d*)$/.exec(range.trim());
+    let a = x && x[1] !== '' ? +x[1] : NaN, b = x && x[2] !== '' ? +x[2] : NaN;
+    if (isNaN(a)) { a = Math.max(0, known - (isNaN(b) ? 0 : b)); b = known - 1; }
+    if (isNaN(b) || b >= known) b = known - 1;
+    if (x && a <= b && a < known) {
+      h.set('Content-Range', `bytes ${a}-${b}/${known}`); h.set('Content-Length', String(b - a + 1));
+      return new Response(sliceStream(res.body, a, b + 1), { status: 206, headers: h });
+    }
+  }
   const buf = await res.arrayBuffer(), size = buf.byteLength;
   const m = /bytes=(\d*)-(\d*)/.exec(range);
   let start = m && m[1] !== '' ? +m[1] : NaN, end = m && m[2] !== '' ? +m[2] : NaN;
@@ -2070,6 +2102,34 @@ async function handleIcs(env, url) {
   return new Response(ics, { headers: { 'Content-Type': 'text/calendar; charset=utf-8', 'Content-Disposition': 'inline; filename="snak-med-oscar.ics"', 'Cache-Control': 'private, no-store' } });
 }
 
+// ─── pre-call-siderne (22/12 2026): GET /api/samtale.ics?s=<unix>[&m=<token>] ───
+// Kalenderfil til Strategisamtalen. Fra serveren, fordi iPhone åbner text/calendar direkte i Kalender. Med token hentes tid og
+// mødelink frisk fra platformen (flyttet møde = ny tid); svarer den ikke, bruges tiden fra siden uden mødelink.
+const PC_TOKEN_RE = /^[\w-]{16,200}$/;
+async function handleSamtaleIcs(env, url) {
+  const token = url.searchParams.get('m') || '', now = Date.now();
+  let start = Number(url.searchParams.get('s')) * 1000, min = 30, meet = '';
+  if (PC_TOKEN_RE.test(token)) {
+    const x = await fetch((env.PC_BASE || 'https://client.fuldtbooketmusiker.dk/pc/') + token, { signal: AbortSignal.timeout(4000) }).then(r => (r.ok ? r.json() : null)).catch(() => null);
+    if (x && Number(x.start) > 0) {
+      start = Number(x.start) > 1e12 ? Number(x.start) : Number(x.start) * 1000;
+      if (Number(x.min) > 0 && Number(x.min) <= 240) min = Number(x.min);
+      if (MEET_RE.test(x.meet || '')) meet = x.meet;
+    }
+  }
+  if (!Number.isFinite(start) || start < now - 86400000 || start > now + 400 * 86400000) return new Response('Tidspunktet står i din SMS og mail.', { status: 404, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' } });
+  const z = ms => new Date(ms).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+  const esc = t => String(t).replace(/[\\;,]/g, m => '\\' + m).replace(/\n/g, '\\n');
+  const fold = l => { const b = new TextEncoder().encode(l), d = new TextDecoder(); if (b.length <= 75) return l; let o = '', i = 0; while (i < b.length) { let n = Math.min(i + (i ? 74 : 75), b.length); while (n < b.length && (b[n] & 0xC0) === 0x80) n--; o += (i ? '\r\n ' : '') + d.decode(b.subarray(i, n)); i = n; } return o; };
+  const alarm = t => ['BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:Strategisamtale med Oscar', 'TRIGGER:' + t, 'END:VALARM'];
+  const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Fuldt Booket Musiker//Strategisamtale//DA', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'BEGIN:VEVENT',
+    `UID:strategisamtale-${start / 1000}@fuldtbooketmusiker.dk`, `DTSTAMP:${z(now)}`, `DTSTART:${z(start)}`, `DTEND:${z(start + min * 60000)}`,
+    'SUMMARY:Strategisamtale med Oscar', `LOCATION:${esc(meet || 'Google Meet')}`, ...(meet ? [`URL:${meet}`] : []),
+    `DESCRIPTION:${esc((meet ? `Mødelink: ${meet}` : 'Linket til Google Meet står i din SMS og mail.') + '\nSid gerne ved en computer, så kan Oscar vise dig det hele på skærmen.')}`,
+    ...alarm('-P1D'), ...alarm('-PT1H'), 'END:VEVENT', 'END:VCALENDAR'].map(fold).join('\r\n') + '\r\n';
+  return new Response(ics, { headers: { 'Content-Type': 'text/calendar; charset=utf-8', 'Content-Disposition': 'inline; filename="strategisamtale-med-oscar.ics"', 'Cache-Control': 'private, no-store' } });
+}
+
 // ───────── router ─────────
 export default {
   async scheduled(event, env, ctx) {
@@ -2130,6 +2190,7 @@ export default {
       }
       if (p === '/api/booking' && request.method === 'GET') return await handleBooking(env, url);
       if (p === '/api/ics' && request.method === 'GET') return await handleIcs(env, url);
+      if (!gig && p === '/api/samtale.ics' && request.method === 'GET') return await handleSamtaleIcs(env, url);
       if (p === '/api/widget-booked') {
         if (request.method !== 'POST') return json({ error: 'POST only' }, 405);
         return await handleWidgetBooked(request, env, ctx);

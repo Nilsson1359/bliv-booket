@@ -65,7 +65,8 @@ if LIVE:
     tak = open(D + ('thanks.html' if INTL else 'tak.html'), encoding='utf-8').read()
     INL = ('<section class="fbm-tak"><div class="wrap"><div id="fbmTak" class="fbm-inline" hidden></div></div></section>\n')
     def with_inline(page):
-        hero = page.index('<section class="ty-hero')   # øverst, før "Din samtale er booket", så det ses uden at scrolle
+        hero = page.find('<!-- FBM-INLINE')   # den danske tak-side (gen_precall.py, 22/12 2026) har sit eget mærke
+        if hero < 0: hero = page.index('<section class="ty-hero')   # øverst, før "Din samtale er booket", så det ses uden at scrolle
         page = page[:hero] + INL + page[hero:]
         page = page.replace('</head>', '<style>\n' + css + TAK_CSS + '</style>\n</head>', 1)
         return page.replace('</body>', ("<script>window.FBM_LANG='en';</script>\n" if INTL else '') + '<script src="/fbm-form.js" defer></script>\n</body>', 1)

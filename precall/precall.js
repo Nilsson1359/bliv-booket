@@ -1,0 +1,185 @@
+/* Pre-call-siderne (/tak, /resultater, /inden-samtalen, /samlet). Bygges ind af gen_precall.py.
+   ?m=<token> = personligt link fra SMS og mail: tid, fornavn og mødelink hentes fra platformen (GET <pc>/<token>), og vi melder
+   tilbage, hvilken side der er set (POST <pc>/<token>/set). Uden token vises den generelle tekst, der allerede står i html'en.
+   Lige efter bookingen sender formen ?first_name=&start= med (fbm-form.js), så kender siden også tiden dér. */
+(function () {
+  'use strict';
+  var PC = window.FBM_PC || 'https://client.fuldtbooketmusiker.dk/pc/';
+  var SIDE = document.documentElement.getAttribute('data-side') || '';
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var q = new URLSearchParams(location.search);
+  var token = /^[\w-]{16,200}$/.test(q.get('m') || '') ? q.get('m') : '';
+  var store = function (k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { } return null; };
+  var MEET = /^https:\/\/meet\.google\.com\/[a-z0-9-]+(\?[\w=&-]*)?$/i;
+  var TITEL = 'Strategisamtale med Oscar';
+
+  // ── personlige oplysninger ──
+  var D = { navn: '', start: 0, min: 30, meet: '', bekr: false, aflyst: false };
+  var fmt = function (o) { return new Intl.DateTimeFormat('da-DK', Object.assign({ timeZone: 'Europe/Copenhagen' }, o)); };
+  var felter = function () {
+    var d = new Date(D.start), dag = fmt({ weekday: 'long' }).format(d);
+    return {
+      dag: dag, Dag: dag.charAt(0).toUpperCase() + dag.slice(1), dato: fmt({ day: 'numeric', month: 'long' }).format(d),
+      tid: fmt({ hour: '2-digit', minute: '2-digit', hour12: false }).format(d).replace(':', '.'),
+      link: D.meet ? D.meet.replace(/^https:\/\//, '') : 'meet.google.com/ ...'
+    };
+  };
+  var vis = function () {
+    var nu = Date.now(), har = { tid: !!D.start && !D.aflyst, meet: !!D.meet && !D.aflyst, bekr: D.bekr, aflyst: D.aflyst };
+    har.cal = har.tid && D.start + D.min * 60000 > nu;
+    $$('[data-har]').forEach(function (e) { e.hidden = !har[e.getAttribute('data-har')]; });
+    $$('[data-uden]').forEach(function (e) { e.hidden = e.getAttribute('data-uden').split(' ').some(function (k) { return har[k]; }); });
+    document.body.classList.toggle('er-aflyst', D.aflyst);
+    if (!har.tid) return;
+    var f = felter();
+    $$('[data-t]').forEach(function (e) {
+      e.textContent = e.getAttribute('data-t').replace(/\\n/g, '\n').replace('{ navn}', D.navn ? ' ' + D.navn : '').replace(/\{(\w+)\}/g, function (_, k) { return f[k] || ''; }).replace(/\b(d\.|kl\.) (?=\d)/g, '$1\u00a0');   // 'kl. 14.00' brydes aldrig over to linjer
+    });
+    $$('[data-meet]').forEach(function (a) { if (D.meet) { a.href = D.meet; if (a.hasAttribute('data-meettekst')) a.textContent = f.link; } });
+    var z = function (ms) { return new Date(ms).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, ''); };
+    var tekst = (D.meet ? 'Mødelink: ' + D.meet : 'Linket til Google Meet står i din SMS og mail.') + '\n\nSid gerne ved en computer, så kan Oscar vise dig det hele på skærmen.';
+    var g = 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent(TITEL) + '&dates=' + z(D.start) + '/' + z(D.start + D.min * 60000) +
+      '&details=' + encodeURIComponent(tekst) + '&location=' + encodeURIComponent(D.meet || 'Google Meet');
+    // .ics kommer fra serveren: iPhone åbner den direkte i Kalender (data:-filer virker ikke i alle browsere)
+    var i = '/api/samtale.ics?s=' + Math.round(D.start / 1000) + (token ? '&m=' + token : '');
+    $$('[data-cal=google]').forEach(function (a) { a.href = g; });
+    $$('[data-cal=ics]').forEach(function (a) { a.href = i; });
+  };
+
+  // links mellem siderne beholder det personlige token
+  if (token) $$('a[href^="/"]').forEach(function (a) {
+    var u = new URL(a.getAttribute('href'), location.origin);
+    if (!/^\/(tak|resultater|inden-samtalen|samlet)$/.test(u.pathname)) return;
+    u.searchParams.set('m', token); a.href = u.pathname + u.search + u.hash;
+  });
+
+  if (token) {
+    fetch(PC + token, { credentials: 'omit', referrerPolicy: 'no-referrer' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (x) {
+      if (!x) return;
+      var s = Number(x.start) || 0, st = String(x.status || '');
+      D.start = s > 1e12 ? s : s * 1000; D.min = Number(x.min) > 0 ? Number(x.min) : 30;
+      D.navn = String(x.fornavn || '').trim().slice(0, 40); D.meet = MEET.test(x.meet || '') ? x.meet : '';
+      D.aflyst = /aflys|cancel/i.test(st); D.bekr = !D.aflyst && /bekr|confirm/i.test(st);
+      vis(); tjek(); document.documentElement.setAttribute('data-pc', 'ok');
+    }).catch(function () { });
+    // "set" meldes først, når siden faktisk er synlig (ikke ved forhåndsindlæsning)
+    var meld = function () {
+      if (document.visibilityState !== 'visible') return;
+      document.removeEventListener('visibilitychange', meld);
+      try { fetch(PC + token + '/set', { method: 'POST', credentials: 'omit', referrerPolicy: 'no-referrer', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ side: SIDE }), keepalive: true }).catch(function () { }); } catch (e) { }
+    };
+    document.addEventListener('visibilitychange', meld); meld();
+  } else {
+    // GHL sender nogle gange flettefelter uudfyldt ({{contact.first_name}}): behandl dem som tomme
+    var qv = function (k) { var v = (q.get(k) || '').trim(); return /\{\{|\}\}/.test(v) ? '' : v; };
+    var t = Date.parse(qv('start') || qv('appointment_start') || qv('start_time'));
+    if (!isNaN(t) && Math.abs(t - Date.now()) < 400 * 86400000) D.start = t;
+    D.navn = (qv('first_name') || qv('name')).split(/\s+/)[0].slice(0, 40);
+  }
+
+  // ── svar JA: på telefonen åbnes en SMS med JA; på computeren peger vi på telefonen ──
+  var computer = window.matchMedia && matchMedia('(hover:hover) and (pointer:fine)').matches, toastT = 0;
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('[data-sms]');
+    if (!a || !computer) return;
+    e.preventDefault();
+    var m = a.getAttribute('data-desk') && $(a.getAttribute('data-desk'));
+    if (m) {
+      m.scrollIntoView({ behavior: rolig() ? 'auto' : 'smooth', block: 'start' });
+      m.classList.remove('flash'); void m.offsetWidth; m.classList.add('flash');
+      return;
+    }
+    var o = $('#pcToast'); if (!o) { o = document.createElement('div'); o.id = 'pcToast'; o.className = 'pc-toast'; o.setAttribute('role', 'status'); document.body.appendChild(o); }
+    o.textContent = "Svar JA på SMS'en på din telefon. Den kommer fra 52 51 68 37."; void o.offsetWidth; o.classList.add('on');
+    clearTimeout(toastT); toastT = setTimeout(function () { o.classList.remove('on'); }, 6000);
+  });
+  var rolig = function () { return !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches); };
+
+  // ── tjeklisten på /tak (gemmes på enheden) ──
+  var KEY = 'fbm-tak-tjekliste-v1', ticks = $$('.tick'), state = {};
+  try { state = JSON.parse(store(KEY) || '{}') || {}; } catch (e) { state = {}; }
+  function tjek() {
+    if (!ticks.length) return;
+    var n = 0;
+    ticks.forEach(function (c) {
+      var i = c.getAttribute('data-i'), on = !!state[i] || (i === '1' && D.bekr);
+      c.checked = on; if (on) n++;
+      $('#punkt-' + i).classList.toggle('done', on);
+      $('[data-state="' + i + '"]').textContent = on ? 'Klaret' : 'Markér som klaret';
+    });
+    $('#prog-t').textContent = n === ticks.length ? 'Alle ' + n + ' klaret. Vi ses på samtalen.' : n + ' af ' + ticks.length + ' klaret';
+    $('#prog-b').style.width = (n / ticks.length * 100) + '%';
+    $('#stick').classList.toggle('hide', !!state['1'] || D.bekr);
+  }
+  ticks.forEach(function (c) { c.addEventListener('change', function () { state[c.getAttribute('data-i')] = c.checked; store(KEY, JSON.stringify(state)); tjek(); }); });
+
+  // valgte leadet "kun egen musik" (fbm-form.js), er mødet aflyst: så må siden ikke sige, at det er booket
+  var form = $('#fbmTak');
+  if (form && window.MutationObserver) {
+    var se = function () { var af = !!$('.fcancel', form) && !form.hidden; document.body.classList.toggle('kun-egen', af && !token); if (af && token) form.hidden = true; };
+    new MutationObserver(se).observe(form, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] }); se();
+  }
+
+  // ── Kevins interview: HLS, indlæses først ved klik (samme kilde og hls.js som forsiden) ──
+  $$('[data-hls]').forEach(function (box) {
+    var b = $('button', box), src = box.getAttribute('data-hls');
+    b.addEventListener('click', function () {
+      if ($('video', box)) return;
+      var v = document.createElement('video'), h = null; v.controls = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.preload = 'auto'; v.poster = $('img', box).getAttribute('src');
+      v.setAttribute('aria-label', 'Interview med Kevin');
+      var spil = function () { var p = v.play(); if (p && p.catch) p.catch(function () { }); };
+      var fejl = function () { if (h) h.destroy(); v.remove(); b.hidden = false; var s = $('.kv-fejl', box); if (s) s.hidden = false; };
+      box.appendChild(v); b.hidden = true; v.focus();
+      if (v.canPlayType('application/vnd.apple.mpegurl')) { v.src = src; v.addEventListener('error', fejl, { once: true }); spil(); return; }
+      var s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/hls.js@1.7.3/dist/hls.min.js'; s.integrity = 'sha384-cciJ0zi8d1uMKC2zJd7jvPY4HQt7W4ByUI/FlMkltvBi31aW61rcpVBhpmW8/NwX'; s.crossOrigin = 'anonymous';
+      s.onerror = fejl;
+      s.onload = function () {
+        h = new window.Hls(); h.loadSource(src); h.attachMedia(v); h.on(window.Hls.Events.MANIFEST_PARSED, spil);
+        h.on(window.Hls.Events.ERROR, function (_, d) { if (d && d.fatal) fejl(); });
+      };
+      document.head.appendChild(s);
+    });
+  });
+
+  // kun én video ad gangen
+  document.addEventListener('play', function (e) { $$('video').forEach(function (v) { if (v !== e.target) v.pause(); }); }, true);
+
+  // ── videokort: afspiller i et vindue ──
+  var modal = $('#modal'), ind = $('#modal-content'), sidst = null;
+  if (modal) {
+    var luk = function () { modal.classList.remove('open'); modal.hidden = true; ind.innerHTML = ''; document.body.style.overflow = ''; if (sidst && sidst.focus) sidst.focus(); };
+    document.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-modal]');
+      if (b) {
+        var t = document.getElementById('m-' + b.getAttribute('data-modal')); if (!t) return;
+        $$('video').forEach(function (v) { v.pause(); });
+        sidst = b; ind.innerHTML = ''; ind.appendChild(t.content.cloneNode(true)); modal.hidden = false; modal.classList.add('open'); document.body.style.overflow = 'hidden';
+        $('.modal-close', modal).focus(); var v = $('video', ind), p = v && v.play(); if (p && p.catch) p.catch(function () { });
+        return;
+      }
+      if (e.target === modal || e.target.closest('.modal-close')) luk();
+    });
+    document.addEventListener('keydown', function (e) {
+      if (modal.hidden) return;
+      if (e.key === 'Escape') return luk();
+      if (e.key !== 'Tab') return;
+      var f = $$('button,video', modal), i = f.indexOf(document.activeElement); e.preventDefault(); f[(i + (e.shiftKey ? -1 : 1) + f.length) % f.length].focus();
+    });
+  }
+
+  // ── /resultater: "Læs hele" og bjælken, der først kommer efter toppen ──
+  $$('.r-more').forEach(function (b) { b.addEventListener('click', function () { var o = !b.closest('.tcard').classList.toggle('clamp'); b.textContent = o ? 'Vis mindre' : 'Læs hele'; b.setAttribute('aria-expanded', String(o)); }); });
+  var bj = $('#rSticky'), top = $('.r-hero'), bund = $('#svar');
+  if (bj && top && bund && 'IntersectionObserver' in window) {
+    var syn = { t: true, b: false }, io = new IntersectionObserver(function (es) { es.forEach(function (e) { syn[e.target === top ? 't' : 'b'] = e.isIntersecting; }); bj.classList.toggle('on', !syn.t && !syn.b); });
+    io.observe(top); io.observe(bund);
+  }
+
+  // tilbudssiden /180 lover 180 dage: så skal svaret om 90 dage ikke vises (valget huskes fra /tak?v=)
+  if (SIDE === 'tak' && q.get('v')) store('fbm_v', q.get('v'));
+  if (store('fbm_v') === 'lp-180' && $('#de-90-dage')) $('#de-90-dage').hidden = true;
+
+  if (location.hash === '#kevin' || location.hash === '#anmeldelser') setTimeout(function () { var e = $(location.hash); if (e) e.scrollIntoView(); }, 0);
+  vis(); tjek();
+})();

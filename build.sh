@@ -4,7 +4,9 @@ set -e
 cd "$(dirname "$0")"
 rm -rf _site && mkdir _site && cp -r media _site/
 sed 's#<title>Bliv Booket · Kul & sølv · Cormorant + Manrope</title>#<title>Bliv Booket</title>#' charcoal-silver.html > _site/index.html
-cp tak-charcoal-silver.html _site/tak.html
+# Den danske /tak + /resultater, /inden-samtalen og /samlet (22/12 2026): precall/ + gen_precall.py. tak-charcoal-silver.html er den gamle
+# tak-side (bruges stadig som tema-kilde til gen_onboarding.py). /bekraeftet laves af gen_newform.py --live ud fra _site/tak.html
+python3 gen_precall.py
 python3 gen_onboarding.py >/dev/null && mv onboarding.html _site/onboarding.html
 cp track.js _site/track.js
 # Oscars gig-sider (gen_events.py): valgt retning -> /firmafest + /bryllup, alle retninger som preview i /ev/
@@ -24,6 +26,8 @@ python3 gen_offers.py
 # ENGELSK version (8/11 2026): /international (+ /international/thanks og /confirmed). Kilde: international.html + tak-international.html
 mkdir -p _site/international && cp international.html _site/international/index.html && cp tak-international.html _site/international/thanks.html && perl -pi -e 's#(["\x27(])media/#$1/media/#g' _site/international/index.html _site/international/thanks.html && python3 gen_newform.py --intl >/dev/null
 cp _headers _site/_headers
+# Oscars pre-call-videoer (22/12 2026): mp4'erne ligger i ~/bliv-booket-cf/public/media/precall (ikke i git), stillbillederne i precall/img
+PC=~/bliv-booket-cf/public/media/precall; if [ -d "$PC" ]; then mkdir -p _site/media/precall && cp "$PC"/*.mp4 _site/media/precall/; else echo "ADVARSEL: $PC mangler, Oscars videoer på /tak og /inden-samtalen bliver 404"; fi
 # Kevin-HLS (ny version 9/10 2026, 17 min) er for stor til git; ligger lokalt i ~/bliv-booket-cf/public/media/kevin2 (ny sti = ingen gammel cache)
 K=~/bliv-booket-cf/public/media/kevin2; if [ -d "$K" ]; then cp -r "$K" _site/media/kevin2; else echo "ADVARSEL: $K mangler, Kevin-video bliver 404"; fi
 # VSL selvhostet til den engelske side (8/11 2026, før lå den kun på Tella): HLS + en.vtt i ~/bliv-booket-cf/public/media/vsl1 (ikke i git)
@@ -33,4 +37,6 @@ V2=~/bliv-booket-cf/public/media/vsl2; if [ -d "$V2" ]; then cp -r "$V2" _site/m
 # Kevin-interview på engelsk (HeyGen, 9/11 2026) til /international: ~/bliv-booket-cf/public/media/kevin-en (ikke i git). Den danske side bruger stadig kevin2
 KE=~/bliv-booket-cf/public/media/kevin-en; if [ -d "$KE" ]; then cp -r "$KE" _site/media/kevin-en; else echo "ADVARSEL: $KE mangler, engelsk Kevin-video bliver 404"; fi
 # /en (gen_en.py, anden session 8/11) er erstattet af /international (engelsk ansøgningsform + GHL); Workeren sender /en/* videre dertil. gen_en.py køres ikke.
+# Cloudflare tager højst 25 MB pr. fil: stop her i stedet for midt i en deploy
+STOR=$(find _site -type f -size +25600k); if [ -n "$STOR" ]; then echo "FEJL: over 25 MB: $STOR"; exit 1; fi
 echo "_site bygget: $(ls _site | tr '\n' ' ')"
