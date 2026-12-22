@@ -48,7 +48,7 @@ UDVALG = [next(a for a in ANM if a['navn'] == n) for n in ('Camilla Vive Holmgre
 CASES = json.loads(rd(P / 'cases.json'))
 
 KEVINVIDEO = ('<div class="kv" data-hls="/media/kevin2/master.m3u8"><button type="button" aria-label="Afspil interviewet med Kevin">'
-              '<img src="/precall/img/kevin-interview.jpg" alt="" loading="lazy" decoding="async"><span class="kv-play">' + SPIL + '</span></button>'
+              '<img src="/precall/img/kevin-interview.jpg" alt="" loading="lazy" decoding="async"><span class="kv-play">' + SPIL + '17 min</span></button>'
               '<p class="kv-fejl" role="alert" hidden>Videoen kunne ikke indlæses. Prøv igen om lidt.</p></div>')
 
 TAL = '''<dl class="tal"><div><dt>For et job, da han startede</dt><dd>4-5.000&nbsp;kr.</dd></div><div><dt>For hans første bryllup gennem systemet, 7&#8209;8&nbsp;timers spil</dt><dd>25.000 kr.</dd></div></dl>'''
@@ -73,8 +73,8 @@ ANMAFSNIT = f'''<section class="lys tk-anm" id="anmeldelser"><div class="wrap">
 </div></section>'''
 
 VIDEOKORT = '\n'.join(f'''      <button class="vcard" id="{i}" type="button" data-modal="{i}" aria-haspopup="dialog">
-        <span class="vthumb"><img src="/precall/img/{f}.jpg" alt="" width="1200" height="900" loading="lazy" decoding="async"><span class="vplay" aria-hidden="true">{SPIL}</span></span>
-        <span class="vmeta"><span class="vtit">{e(s)}</span><span class="vsub">{e(u)}</span><span class="vlen">{l}</span></span>
+        <span class="vthumb"><img src="/precall/img/{f}.jpg" alt="" width="1200" height="900" loading="lazy" decoding="async"><span class="vplay">{SPIL}{l}</span></span>
+        <span class="vmeta"><span class="vtit">{e(s)}</span><span class="vsub">{e(u)}</span></span>
       </button>''' for i, f, l, s, u in VIDEOER)
 
 MODAL = '''<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title" hidden>
@@ -167,7 +167,7 @@ NAVN = {'inden-samtalen': 'faq'}   # sidens navn over for platformen (POST /pc/<
 BLOKKE = {
     'TOP': top(), 'TOP_RESULTATER': top('<a class="btn ghost sm" data-sms data-uden="aflyst forbi bekr" href="sms:+4552516837?&amp;body=JA">Svar JA</a>'),
     'TOP_INDEN': top('<a class="btn ghost sm" data-uden="aflyst forbi bekr" href="#bekraeft">Bekræft samtalen</a>'),
-    'TAKVIDEO': video('tak-video', 'Oscar: det er mig, du taler med', 'metadata') + f'<button class="h-play" type="button" aria-label="Afspil Oscars video, 2 minutter">{SPIL}</button>', 'KEVINVIDEO': KEVINVIDEO, 'TAL': TAL, 'STJERNER': STJERNER, 'KEVIN': KEVIN, 'ANMAFSNIT': ANMAFSNIT,
+    'TAKVIDEO': video('tak-video', 'Oscar: det er mig, du taler med', 'metadata') + f'<button class="h-play" type="button" aria-label="Afspil Oscars video, 2 minutter">{SPIL}<span>Afspil, 2 min</span></button>', 'KEVINVIDEO': KEVINVIDEO, 'TAL': TAL, 'STJERNER': STJERNER, 'KEVIN': KEVIN, 'ANMAFSNIT': ANMAFSNIT,
     'ANMELDELSER': '\n'.join(anmeldelse(a, True) for a in ANM), 'VIDEOKORT': VIDEOKORT, 'MODAL': MODAL, 'BEKRAEFT': BEKRAEFT, 'AFLYST': AFLYST, 'FORBI': FORBI, 'CASES': cases(),
 }
 FORBUDT = re.compile(r'PLADSHOLDER|TJEK MED|ph-tag|pv-bar|Preview|ikke live|edit\.js|nav\.js|\{\{|\}\}|\[(?:Ugedag|Dato|Klokkeslæt|Mødelink|Fornavn)|200\.000|[—–]')
