@@ -576,8 +576,6 @@ PRIVACY = [
     ('<li>Det tidspunkt, du vælger til en samtale</li>', '<li>The time you choose for a call</li>'),
     ('<p>Vi registrerer også, hvordan siden bliver brugt (fx hvilke sektioner der bliver set, og hvilken enhed og by besøget kommer fra), så vi kan gøre siden bedre.</p>',
      '<p>We also record how the site is used (for example which sections are viewed, and which device and city a visit comes from) so we can improve it.</p>'),
-    ('<p>Har du booket en samtale og åbner siderne fra dit personlige link, gemmer vi også, hvilke af dem du har set, så du ikke får beskeder om noget, du allerede kender. Det slettes 90 dage efter samtalen, og loggen over sendte beskeder efter et år.</p>',
-     "<p>If you have booked a call and open the pages from your personal link, we also store which of them you have seen, so we don't message you about things you already know. This is deleted 90 days after the call, and the log of sent messages after one year.</p>"),
     ('<h2>Hvorfor</h2>', '<h2>Why</h2>'),
     ('<p>Vi bruger oplysningerne til at give dig et tilbud, ringe eller skrive til dig om musikken og holde den samtale, du har booket. Grundlaget er, at du selv har bedt om et tilbud (databeskyttelsesforordningen artikel 6, stk. 1, litra b). Statistikken om brugen af siden er vores legitime interesse i at forbedre den (litra f).</p>',
      '<p>We use the information to send you a quote, call or write to you about the music, and hold the call you have booked. The legal basis is that you asked us for a quote (GDPR Article 6(1)(b)). Statistics about how the site is used are based on our legitimate interest in improving it (Article 6(1)(f)).</p>'),
@@ -587,7 +585,6 @@ PRIVACY = [
     ('<li>Telegram: intern besked til os om, at der er kommet en ny forespørgsel</li>', '<li>Telegram: an internal notification to us that a new request has come in</li>'),
     ('<li>Meta (Facebook og Instagram): måling af annoncer, hvis du er kommet ind via en annonce</li>', '<li>Meta (Facebook and Instagram): ad measurement, if you arrived via an ad</li>'),
     ('<li>Google: videomødet på Google Meet, når du har booket et møde</li>', '<li>Google: the video call on Google Meet, once you have booked a call</li>'),
-    ('<li>Twilio og Resend: SMS og mails om din booking</li>', '<li>Twilio and Resend: text messages and emails about your booking</li>'),
     ('<p>Vi sælger aldrig dine oplysninger og bruger dem ikke til andet end ovenstående.</p>', '<p>We never sell your information and don\'t use it for anything other than the above.</p>'),
     ('<h2>Hvor længe</h2>', '<h2>How long</h2>'),
     ('<p>Vi gemmer oplysningerne, så længe de er nødvendige for at give dig et tilbud og holde kontakten om jeres fest. Bliver det til en aftale, gemmer vi dem, så længe bogføringsloven kræver det. Du kan til enhver tid bede os slette dem.</p>',
@@ -596,7 +593,7 @@ PRIVACY = [
     ('<p>Du kan altid bede om at se, rette eller slette dine oplysninger. Skriv til', '<p>You can always ask to see, correct or delete your information. Email'),
     ('. Er du utilfreds med vores behandling, kan du klage til <a href="https://www.datatilsynet.dk" target="_blank" rel="noopener">Datatilsynet</a>.</p>',
      '. If you\'re unhappy with how we handle your data, you can complain to the Danish Data Protection Agency (<a href="https://www.datatilsynet.dk/english" target="_blank" rel="noopener">Datatilsynet</a>).</p>'),
-    ('Senest opdateret 22. december 2026.', 'Last updated 22 December 2026.'),
+    ('Senest opdateret 13. oktober 2026.', 'Last updated 13 October 2026.'),
 ]
 
 TABLES = {'index.html': INDEX, 'tak.html': TAK, 'onboarding.html': ONBOARDING, 'privatliv.html': PRIVACY}
