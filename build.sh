@@ -28,8 +28,12 @@ mkdir -p _site/international && cp international.html _site/international/index.
 cp _headers _site/_headers
 # Oscars pre-call-videoer (22/12 2026): mp4'erne ligger i ~/bliv-booket-cf/public/media/precall (ikke i git), stillbillederne i precall/img
 PC=~/bliv-booket-cf/public/media/precall; if [ -d "$PC" ]; then mkdir -p _site/media/precall && cp "$PC"/*.mp4 _site/media/precall/; else echo "ADVARSEL: $PC mangler, Oscars videoer på /tak og /inden-samtalen bliver 404"; fi
+# 4K-udgaven af de samme videoer (HLS: 2160x3840, 1080x1920 og 720x1280), også uden for git. Mangler den, spiller siderne mp4'en i 1080p
+P4=~/bliv-booket-cf/public/media/precall4k; if [ -d "$P4" ]; then cp -r "$P4" _site/media/precall4k; else echo "ADVARSEL: $P4 mangler, Oscars videoer spiller kun i 1080p"; fi
 # Kevin-HLS (ny version 9/10 2026, 17 min) er for stor til git; ligger lokalt i ~/bliv-booket-cf/public/media/kevin2 (ny sti = ingen gammel cache)
 K=~/bliv-booket-cf/public/media/kevin2; if [ -d "$K" ]; then cp -r "$K" _site/media/kevin2; else echo "ADVARSEL: $K mangler, Kevin-video bliver 404"; fi
+# Kevins interview i 4K til pre-call-siderne (fra originalen på boksen, 22/12 2026). Forsiden bruger stadig kevin2
+K4=~/bliv-booket-cf/public/media/kevin4k; if [ -s "$K4/master.m3u8" ]; then cp -r "$K4" _site/media/kevin4k; else echo "ADVARSEL: $K4 mangler, Kevins interview spiller i 1080p"; fi
 # VSL selvhostet til den engelske side (8/11 2026, før lå den kun på Tella): HLS + en.vtt i ~/bliv-booket-cf/public/media/vsl1 (ikke i git)
 V=~/bliv-booket-cf/public/media/vsl1; if [ -d "$V" ]; then cp -r "$V" _site/media/vsl1; else echo "ADVARSEL: $V mangler, engelsk VSL bliver 404"; fi
 # Engelsk VSL med HeyGen-stemme + engelske slides (9/11 2026): HLS + en.vtt i ~/bliv-booket-cf/public/media/vsl2 (ikke i git). international.html bruger vsl2; vsl1 beholdes som fallback

@@ -133,12 +133,35 @@
   }
 
   // ── Kevins interview: HLS, indlæses først ved klik (samme kilde og hls.js som forsiden) ──
+  // hls.js hentes først, når nogen trykker afspil (Safari og iPhone kan selv)
+  var hlsKlar = null, hentHls = function () {
+    return hlsKlar || (hlsKlar = new Promise(function (ok, nej) {
+      var s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/hls.js@1.7.3/dist/hls.min.js'; s.integrity = 'sha384-cciJ0zi8d1uMKC2zJd7jvPY4HQt7W4ByUI/FlMkltvBi31aW61rcpVBhpmW8/NwX'; s.crossOrigin = 'anonymous';
+      s.onload = function () { ok(window.Hls); }; s.onerror = function () { hlsKlar = null; nej(); }; document.head.appendChild(s);
+    }));
+  };
+  // Oscars videoer i 4K: streamen vælger selv 4K, 1080p eller 720p efter forbindelsen. Fejler den, spiller mp4'en (1080p) videre fra samme sted
+  var spil4k = function (v) {
+    var src = v.getAttribute('data-4k'), h = null, spil = function () { var p = v.play(); if (p && p.catch) p.catch(function () { }); };
+    if (!src) return spil();
+    v.removeAttribute('data-4k');
+    var mp4 = $('source', v), mp4src = mp4 && mp4.getAttribute('src');
+    var tilbage = function () { if (!mp4src) return; var t = v.currentTime || 0; if (h) { h.destroy(); h = null; } v.src = mp4src; v.load(); if (t) v.addEventListener('loadedmetadata', function () { v.currentTime = t; }, { once: true }); spil(); mp4src = ''; };
+    if (v.canPlayType('application/vnd.apple.mpegurl')) { v.src = src; v.addEventListener('error', tilbage, { once: true }); return spil(); }
+    hentHls().then(function (Hls) {
+      if (!v.isConnected) return; if (!Hls || !Hls.isSupported()) return tilbage();
+      h = new Hls({ abrEwmaDefaultEstimate: 9e6, maxBufferLength: 20 }); v._hls = h;
+      h.on(Hls.Events.MANIFEST_PARSED, spil); h.on(Hls.Events.ERROR, function (_, d) { if (d && d.fatal) tilbage(); });
+      h.loadSource(src); h.attachMedia(v);
+    }, tilbage);
+  };
+
   // Oscars video øverst: den store knap starter den; så snart den spiller, overtager videoens egne knapper
   $$('.h-video').forEach(function (box) {
     var v = $('video', box), b = $('.h-play', box); if (!v || !b) return;
     v.controls = false;
     var frem = function () { box.classList.add('spiller'); v.controls = true; };
-    b.addEventListener('click', function () { frem(); v.focus(); var p = v.play(); if (p && p.catch) p.catch(function () { }); });
+    b.addEventListener('click', function () { frem(); v.focus(); spil4k(v); });
     v.addEventListener('click', function () { if (!v.controls) b.click(); });
     v.addEventListener('play', frem);
   });
@@ -150,16 +173,16 @@
       var v = document.createElement('video'), h = null; v.controls = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.preload = 'auto'; v.poster = $('img', box).getAttribute('src');
       v.setAttribute('aria-label', 'Interview med Kevin');
       var spil = function () { var p = v.play(); if (p && p.catch) p.catch(function () { }); };
-      var fejl = function () { if (h) h.destroy(); v.remove(); b.hidden = false; var s = $('.kv-fejl', box); if (s) s.hidden = false; };
+      var fejl = function () { var res = box.getAttribute('data-reserve'); if (h) { h.destroy(); h = null; } if (res) { box.removeAttribute('data-reserve'); src = res; start(); return; } v.remove(); b.hidden = false; var s = $('.kv-fejl', box); if (s) s.hidden = false; };
       box.appendChild(v); b.hidden = true; v.focus();
-      if (v.canPlayType('application/vnd.apple.mpegurl')) { v.src = src; v.addEventListener('error', fejl, { once: true }); spil(); return; }
-      var s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/hls.js@1.7.3/dist/hls.min.js'; s.integrity = 'sha384-cciJ0zi8d1uMKC2zJd7jvPY4HQt7W4ByUI/FlMkltvBi31aW61rcpVBhpmW8/NwX'; s.crossOrigin = 'anonymous';
-      s.onerror = fejl;
-      s.onload = function () {
-        h = new window.Hls(); h.loadSource(src); h.attachMedia(v); h.on(window.Hls.Events.MANIFEST_PARSED, spil);
-        h.on(window.Hls.Events.ERROR, function (_, d) { if (d && d.fatal) fejl(); });
+      var start = function () {   // først 4K-streamen, så den gamle i 1080p, og først derefter en fejlbesked
+        if (v.canPlayType('application/vnd.apple.mpegurl')) { v.addEventListener('error', fejl, { once: true }); v.src = src; spil(); return; }
+        hentHls().then(function (Hls) {
+          h = new Hls({ abrEwmaDefaultEstimate: 9e6, maxBufferLength: 20 }); h.on(Hls.Events.MANIFEST_PARSED, spil);
+          h.on(Hls.Events.ERROR, function (_, d) { if (d && d.fatal) fejl(); }); h.loadSource(src); h.attachMedia(v);
+        }).catch(fejl);
       };
-      document.head.appendChild(s);
+      start();
     });
   });
 
@@ -169,14 +192,14 @@
   // ── videokort: afspiller i et vindue ──
   var modal = $('#modal'), ind = $('#modal-content'), sidst = null;
   if (modal) {
-    var luk = function () { modal.classList.remove('open'); modal.hidden = true; ind.innerHTML = ''; document.body.style.overflow = ''; if (sidst && sidst.focus) sidst.focus(); };
+    var luk = function () { modal.classList.remove('open'); modal.hidden = true; var gl = $('video', ind); if (gl && gl._hls) gl._hls.destroy(); ind.innerHTML = ''; document.body.style.overflow = ''; if (sidst && sidst.focus) sidst.focus(); };
     document.addEventListener('click', function (e) {
       var b = e.target.closest('[data-modal]');
       if (b) {
         var t = document.getElementById('m-' + b.getAttribute('data-modal')); if (!t) return;
         $$('video').forEach(function (v) { v.pause(); });
         sidst = b; ind.innerHTML = ''; ind.appendChild(t.content.cloneNode(true)); modal.hidden = false; modal.classList.add('open'); document.body.style.overflow = 'hidden';
-        $('.modal-close', modal).focus(); var v = $('video', ind), p = v && v.play(); if (p && p.catch) p.catch(function () { });
+        $('.modal-close', modal).focus(); var v = $('video', ind); if (v) spil4k(v);
         return;
       }
       if (e.target === modal || e.target.closest('.modal-close')) luk();

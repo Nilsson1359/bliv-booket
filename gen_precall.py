@@ -32,7 +32,7 @@ VIDEOER = [  # id, fil, længde, spørgsmål, undertekst
 
 
 def video(fil, navn, preload):
-    return (f'<video class="ov" controls playsinline preload="{preload}" poster="/precall/img/{fil}.jpg" aria-label="{e(navn)}">'
+    return (f'<video class="ov" controls playsinline preload="{preload}" data-4k="/media/precall4k/{fil}/master.m3u8" poster="/precall/img/{fil}.jpg" aria-label="{e(navn)}">'
             f'<source src="/media/precall/{fil}.mp4" type="video/mp4"></video>')
 
 
@@ -47,7 +47,7 @@ ANM = json.loads(rd(P / 'anmeldelser.json'))
 UDVALG = [next(a for a in ANM if a['navn'] == n) for n in ('Camilla Vive Holmgren Vigsø', 'Laura Norup Tolmer', 'Heidi', 'Benjamin Henriksen', 'Henrik Rasmussen', 'Emma')]
 CASES = json.loads(rd(P / 'cases.json'))
 
-KEVINVIDEO = ('<div class="kv" data-hls="/media/kevin2/master.m3u8"><button type="button" aria-label="Afspil interviewet med Kevin">'
+KEVINVIDEO = ('<div class="kv" data-hls="/media/kevin4k/master.m3u8" data-reserve="/media/kevin2/master.m3u8"><button type="button" aria-label="Afspil interviewet med Kevin">'
               '<img src="/precall/img/kevin-interview.jpg" alt="" loading="lazy" decoding="async"><span class="kv-play">' + SPIL + '17 min</span></button>'
               '<p class="kv-fejl" role="alert" hidden>Videoen kunne ikke indlæses. Prøv igen om lidt.</p></div>')
 
@@ -80,7 +80,7 @@ VIDEOKORT = '\n'.join(f'''      <button class="vcard" id="{i}" type="button" dat
 MODAL = '''<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title" hidden>
   <div class="modal-box"><button class="modal-close" type="button" aria-label="Luk">&times;</button><div id="modal-content"></div></div>
 </div>
-''' + '\n'.join(f'<template id="m-{i}"><div class="ov-m">{video(f, s, "auto")}</div><div class="modal-body"><h3 id="modal-title">{e(s)}</h3></div></template>' for i, f, l, s, u in VIDEOER)
+''' + '\n'.join(f'<template id="m-{i}"><div class="ov-m">{video(f, s, "none")}</div><div class="modal-body"><h3 id="modal-title">{e(s)}</h3></div></template>' for i, f, l, s, u in VIDEOER)
 
 BEKRAEFT = f'''<section id="bekraeft" class="be" data-uden="aflyst forbi">
   <div class="wrap">

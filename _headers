@@ -1,3 +1,17 @@
+/media/kevin4k/*
+  Cache-Control: public, max-age=31536000, immutable
+/media/kevin4k/*.m3u8
+  Content-Type: application/vnd.apple.mpegurl
+  Cache-Control: public, max-age=300
+/media/kevin4k/*.ts
+  Content-Type: video/mp2t
+/media/precall4k/*
+  Cache-Control: public, max-age=31536000, immutable
+/media/precall4k/*.m3u8
+  Content-Type: application/vnd.apple.mpegurl
+  Cache-Control: public, max-age=300
+/media/precall4k/*.ts
+  Content-Type: video/mp2t
 /media/kevin2/*
   Access-Control-Allow-Origin: *
   Cache-Control: public, max-age=31536000, immutable
