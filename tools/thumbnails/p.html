@@ -1,33 +1,16 @@
-<!DOCTYPE html><meta charset="utf-8"><link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@700;800;900&family=Caveat+Brush&display=block" rel="stylesheet"><style>
-*{box-sizing:border-box;margin:0}body{background:#333;font-family:"Schibsted Grotesk";font-weight:900;color:#fff}
-.p{position:relative;width:1600px;height:1200px;overflow:hidden;isolation:isolate;background:#050505}
-.p>img{position:absolute;max-width:none}.f{position:absolute;inset:0}
-.t{position:absolute;line-height:.86;letter-spacing:-.055em;white-space:nowrap;text-shadow:0 10px 50px rgba(0,0,0,.55)}.y{color:#FFCB45}
-svg{position:absolute;overflow:visible}
-.p::after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 260px rgba(0,0,0,.65);pointer-events:none}
+<!DOCTYPE html><meta charset="utf-8"><link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@500;600&display=block" rel="stylesheet"><style>
+/* Pre-call-thumbnails: rigtige jobbilleder, ét roligt svar, ingen pynt. Samme filmfarve på alle (varme lys, dæmpede farver, bløde skygger). */
+*{box-sizing:border-box;margin:0}body{background:#333;font:600 122px/1.03 "Schibsted Grotesk";letter-spacing:-.034em;color:#FAF7F0}
+.p{position:relative;width:1600px;height:1200px;overflow:hidden;isolation:isolate;background:#0b0b0c}
+.p>img{position:absolute;max-width:none;filter:contrast(1.06) saturate(.82) brightness(.95) sepia(.1)}
+.p::before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(to top,rgba(9,9,10,.93) 0,rgba(9,9,10,.74) 24%,rgba(9,9,10,.22) 48%,transparent 64%)}
+.p::after{content:"";position:absolute;inset:0;z-index:2;background:radial-gradient(120% 100% at 55% 35%,transparent 55%,rgba(6,6,8,.42))}
+.t{position:absolute;z-index:3;left:84px;bottom:84px;text-wrap:balance}
 </style>
-<!-- 1 bookingbureau -->
-<div class="p" id="v01"><img src="h39.png" style="width:1960px;left:-90px;top:-40px;filter:contrast(1.16) saturate(1.25) brightness(.94)"><div class="f" style="background:linear-gradient(to top,rgba(4,7,14,.97) 10%,rgba(4,7,14,.66) 34%,transparent 60%)"></div>
-<div class="t" style="left:70px;bottom:84px;font-size:246px">Booking-<br>bureau?</div><svg width="1600" height="1200"><g stroke="#F23B2F" stroke-width="34" stroke-linecap="round" fill="none"><path d="M44 845C360 815 760 795 1120 782"/><path d="M44 1058C320 1030 700 1010 1050 996"/></g></svg></div>
-<!-- 2 gambling -->
-<div class="p" id="v02"><img src="v02.png" style="width:1900px;left:-60px;top:-40px;filter:contrast(1.2) saturate(1.45) brightness(1.02)"><div class="f" style="background:linear-gradient(to top,rgba(5,3,3,.95) 5%,rgba(5,3,3,.45) 34%,transparent 58%)"></div>
-<svg width="1600" height="1200"><defs><radialGradient id="cg" cx=".35" cy=".28"><stop offset="0" stop-color="#FF6A55"/><stop offset=".6" stop-color="#D42A1E"/><stop offset="1" stop-color="#8F140D"/></radialGradient><filter id="sk" x="-40%" y="-40%" width="180%" height="190%"><feDropShadow dx="0" dy="30" stdDeviation="28" flood-opacity=".65"/></filter><g id="chip"><circle cy="16" r="200" fill="#6E0E08"/><circle r="200" fill="url(#cg)"/><g fill="#FFF7EA"><g id="s"><path d="M-34 -198A201 201 0 0 1 34 -198L26 -152A154 154 0 0 0 -26 -152z"/></g><use href="#s" transform="rotate(60)"/><use href="#s" transform="rotate(120)"/><use href="#s" transform="rotate(180)"/><use href="#s" transform="rotate(240)"/><use href="#s" transform="rotate(300)"/></g><circle r="132" fill="none" stroke="#FFF7EA" stroke-width="7" stroke-dasharray="17 13"/><circle r="112" fill="#FFF7EA"/></g></defs>
-<g filter="url(#sk)"><g transform="translate(1330 250) rotate(18) scale(1.05 .98)"><use href="#chip"/><text text-anchor="middle" y="50" font-size="150" fill="#D42A1E" font-family="Schibsted Grotesk" font-weight="900">?</text></g><g transform="translate(1085 120) rotate(-24) scale(.52 .43)"><use href="#chip"/></g></g></svg>
-<div class="t" style="left:66px;bottom:255px;font-size:212px">Er det bare</div><div class="t y" style="left:62px;bottom:70px;font-size:250px;display:none"></div><div class="t y" style="left:66px;bottom:62px;font-size:0"></div></div>
-<!-- 3 penge -->
-<div class="p" id="v03"><img src="v03.png" style="width:2900px;left:-800px;top:-600px;filter:contrast(1.16) saturate(1.3) brightness(1)"><div class="f" style="background:linear-gradient(to top,rgba(10,6,3,.96) 8%,rgba(10,6,3,.6) 34%,transparent 58%)"></div>
-<svg width="1600" height="1200"><defs><radialGradient id="mg" cx=".35" cy=".25"><stop offset="0" stop-color="#FFF0B8"/><stop offset=".45" stop-color="#FFCB45"/><stop offset="1" stop-color="#C98412"/></radialGradient></defs><g filter="url(#sk)" transform="translate(1345 330) rotate(-9) scale(.84)"><path d="M0 0L0 -230A230 230 0 1 1 -199 -115z" fill="#A8690A" transform="translate(0 16)"/><path d="M0 0L0 -230A230 230 0 1 1 -199 -115z" fill="url(#mg)"/><path d="M0 0L-199 -115A230 230 0 0 1 0 -230z" fill="#fff" transform="translate(-44 -66)"/><circle r="186" fill="none" stroke="#B87710" stroke-width="7" stroke-dasharray="870 400" transform="rotate(-84)"/></g></svg>
-<div class="t" style="left:70px;bottom:70px;font-size:250px">Jeres<br><span class="y">andel?</span></div></div>
-<!-- 4 én dag -->
-<div class="p" id="v04"><img src="v04.png" style="width:1560px;left:200px;top:-150px;filter:contrast(1.18) saturate(1.3) brightness(1.02)"><div class="f" style="background:linear-gradient(to right,rgba(4,4,6,.95) 8%,rgba(4,4,6,.55) 34%,transparent 54%),linear-gradient(to top,rgba(4,4,6,.75),transparent 45%)"></div>
-<svg width="1600" height="1200"><g fill="none" stroke="#fff" stroke-width="9" opacity=".9"><path d="M70 170V70H170M1430 70H1530V170M1530 1030V1130H1430M170 1130H70V1030"/></g><circle cx="140" cy="150" r="22" fill="#F23B2F"/><text x="180" y="169" fill="#fff" font-size="56" font-weight="800" font-family="Schibsted Grotesk">REC</text></svg>
-<div class="t" style="left:110px;top:270px;font-size:560px;color:#FFCB45">1</div><div class="t" style="left:112px;top:735px;font-size:250px">dag.</div></div>
-<!-- 5 genre -->
-<div class="p" id="v05"><div class="f" style="clip-path:polygon(0 0,37.5% 0,29.5% 100%,0 100%)"><img src="g1.png" style="position:absolute;height:1290px;left:-560px;top:-80px;filter:contrast(1.2) saturate(1.35)"></div><div class="f" style="clip-path:polygon(38.5% 0,70.5% 0,62.5% 100%,30.5% 100%)"><img src="p13.png" style="position:absolute;width:900px;left:330px;top:-60px;filter:contrast(1.14) saturate(1.3)"></div><div class="f" style="clip-path:polygon(71.5% 0,100% 0,100% 100%,63.5% 100%)"><img src="g3.png" style="position:absolute;height:1290px;left:170px;top:-40px;filter:contrast(1.18) saturate(1.4)"></div>
-<div class="f" style="background:linear-gradient(to top,rgba(4,4,6,.96) 6%,rgba(4,4,6,.62) 34%,transparent 60%)"></div><div class="t" style="left:70px;bottom:80px;font-size:250px">Min<br><span class="y">genre?</span></div></div>
-<!-- Kevin -->
-<div class="p" id="kevin" style="width:1600px;height:900px"><img src="kev.png" style="width:1080px;left:640px;top:-300px;filter:contrast(1.18) saturate(1.3) brightness(1.28)"><div class="f" style="background:linear-gradient(to right,#060505 35%,rgba(6,5,5,.55) 52%,transparent 70%)"></div>
-<div class="t" style="left:76px;top:290px;font-size:126px;color:#A9A5A0">4-5.000 kr.</div><svg width="1600" height="900"><path d="M56 364C270 344 500 332 725 324" stroke="#F23B2F" stroke-width="20" fill="none" stroke-linecap="round"/></svg><div class="t y" style="left:70px;top:452px;font-size:196px">25.000 kr.</div></div>
-<!-- tak -->
-<div class="p" id="tak" style="width:1080px;height:1920px"><img src="tak.png" style="height:2060px;left:-130px;top:-120px;filter:contrast(1.16) saturate(1.4) brightness(1.04)"><div class="f" style="background:linear-gradient(to top,rgba(4,5,10,.97) 10%,rgba(4,5,10,.6) 34%,transparent 56%)"></div><div class="t" style="left:62px;bottom:330px;font-size:215px">Se den<br><span class="y">her først.</span></div></div>
-<script>const g=document.getElementById('v02').querySelectorAll('.t');g[0].innerHTML='Bare<br><span class="y">gambling?</span>';g[0].style.bottom='66px'</script>
+<div class="p" id="v01"><img src="h39.png" style="width:1860px;left:-60px;top:-20px"><div class="t">Vi er ikke et<br>bookingbureau</div></div>
+<div class="p" id="v02"><img src="v02.png" style="width:1800px;left:-20px;top:-10px;filter:contrast(1.04) saturate(.74) brightness(1.04)"><div class="t">Vi gætter ikke.<br>Vi måler.</div></div>
+<div class="p" id="v03"><img src="v03.png" style="width:2560px;left:-560px;top:-500px"><div class="t">Vi tager en<br>procentdel</div></div>
+<div class="p" id="v04"><img src="v04.png" style="width:1600px;left:0;top:-190px"><div class="t">Én dag i studiet.<br>Resten klarer vi.</div></div>
+<div class="p" id="v05"><img src="g3.png" style="width:1880px;left:-200px;top:-30px"><div class="t" style="font-size:110px">Det handler om,<br>hvem du spiller for</div></div>
+<div class="p" id="kevin" style="height:900px"><img src="kev.png" style="width:1240px;left:420px;top:-370px;filter:contrast(1) saturate(.85) brightness(1.22)"><div style="position:absolute;inset:0;z-index:1;background:linear-gradient(to right,#0b0b0c 27%,rgba(11,11,12,.5) 48%,transparent 66%)"></div><div class="t" style="font-size:116px">Fra 4-5.000 kr.<br>til 25.000 kr.</div></div>
+<div class="p" id="tak" style="width:1080px;height:1920px"><img src="tak.png" style="height:2040px;left:-130px;top:-90px"><div class="t" style="left:62px;bottom:330px;font-size:112px">Det er mig,<br>du skal<br>snakke med</div></div>
